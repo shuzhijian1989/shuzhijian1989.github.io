@@ -4,7 +4,11 @@
 import { items } from './content.js'
 import { containsAnswer, judgeUtterance, openBoundTutor, sendTutor } from './tutor.js'
 import { difficultyOf, masteryScore, masteryStatus } from './mastery.js'
-import { createInitialState, practiceView, startDiagnostic, submitDiagnosticAnswer, submitPracticeAnswer, submitTutor, todayView } from './session.js'
+import {
+  advanceLesson, createInitialState, lessonView, openPractice, openTutorForItem, openWrongPractice,
+  practiceView, restoreState, startDiagnostic, submitDiagnosticAnswer, submitLessonChoice, submitPracticeAnswer,
+  submitTutor, todayView, wrongView
+} from './session.js'
 
 /** 断言失败就停下。 */
 function assert(condition, message) {
@@ -84,7 +88,69 @@ function assertFlow() {
   assert(judgeUtterance('120', hour) === 'wrong', '只报数字不能算掌握')
 }
 
+function finishLesson(state, lessonId) {
+  let next = advanceLesson(state, lessonId)
+  const view = lessonView(next, lessonId)
+  assert(!view.canNext, '互动课不可跳过必答')
+  next = submitLessonChoice(next, { lessonId, optionId: view.options[0].id })
+  next = advanceLesson(advanceLesson(next, lessonId), lessonId)
+  assert(lessonView(next, lessonId).done, '互动课完成后应可回顾')
+  return next
+}
+
+function finishPractice(state, nodeId, allCorrect) {
+  let next = state
+  const used = new Set()
+  const positions = new Set()
+  for (let i = 0; i < 3; i++) {
+    const view = practiceView(next, nodeId)
+    assert(!view.finished && !used.has(view.itemId), '每组应该有三道不同的题')
+    used.add(view.itemId)
+    const item = items.find((row) => row.id === view.itemId)
+    positions.add(view.options.findIndex(option => option.id === item.answerOptionId))
+    const option = item.options.find((o) => (o.id === item.answerOptionId) === allCorrect)
+    next = submitPracticeAnswer(next, { nodeId, optionId: option.id, seconds: 30 })
+  }
+  assert(positions.size > 1 && !positions.has(-1), '不能总靠选同一个位置做对整组练习')
+  return next
+}
+
+function assertPathAndReview() {
+  const lessonId = 'lesson-kp-hm'
+  const early = finishLesson(createInitialState(), lessonId)
+  const diagnosed = answerAllWrong(early)
+  assert(diagnosed.wrongs.length === diagnosed.diagnostic.answers.length, '诊断错题应收录')
+  assert(diagnosed.attempts.every((attempt) => Number.isFinite(attempt.at)), '作答需要时间戳')
+  assert(diagnosed.records.every((record) => Number.isFinite(record.at)), '完成记录需要时间戳')
+  const active = (state) => todayView(state).tasks.filter((task) => task.status === '进行中')
+  assert(active(diagnosed)[0].id === lessonView(diagnosed, lessonId).practiceNodeId, '先学后测不应卡在学过的微课')
+
+  let state = diagnosed
+  for (let index = 0; index < 8; index++) {
+    const opened = openWrongPractice(state, 'kp-hm')
+    assert(active(opened.state).length === 1 && active(opened.state)[0].id === opened.nodeId, '回练时只激活当前组')
+    state = finishPractice(opened.state, opened.nodeId, index === 7)
+    assert(new Set(state.pathNodes.map((node) => node.id)).size === state.pathNodes.length, '题目复用时任务 id 仍须唯一')
+  }
+  const corrected = wrongView(state).groups.find((group) => group.kpId === 'kp-hm')
+  assert(corrected.items.length && corrected.items.every((item) => item.corrected), '三题全对保留原错题并标记已巩固')
+  assert(state.wrongs.some((item) => item.kpId !== 'kp-hm' && !item.corrected), '其他知识点不受影响')
+
+  const before = openPractice(early, 'kp-hm', '课后')
+  const combined = answerAllWrong(before.state)
+  assert(combined.pathNodes.some((node) => node.kpId !== 'kp-hm'), '自主练习不能阻止诊断生成其余路径')
+  const legacy = restoreState({ ...diagnosed, wrongs: [], records: [{ id: '1', text: '完成首次诊断' }] })
+  assert(legacy.wrongs.length === diagnosed.wrongs.length && !legacy.records[0].at, '旧存档回填诊断错题，不捏造时间')
+
+  const variant = items.find((item) => item.kpId === 'kp-hm' && item.role === 'variant')
+  let tutor = submitTutor(openTutorForItem(createInitialState(), variant.id), '看解析')
+  assert(tutor.wrongs.length === 1 && !tutor.wrongs[0].corrected, '变式看解析进入错题库')
+  tutor = submitTutor(openTutorForItem(tutor, variant.id), `${variant.keySteps[0]}=${variant.answerText}`)
+  assert(tutor.wrongs.length === 1 && tutor.wrongs[0].corrected, '再次答对同一变式应标记订正')
+}
+
 assertItems()
 assertMastery()
 assertFlow()
+assertPathAndReview()
 console.log('domain ok')

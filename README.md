@@ -1,49 +1,73 @@
-# 学生端
+# AI 学习机学生端
 
-uni-app Vue3 学生端。底部 Tab 对应今日学、错题库、我的。
+uni-app、Vue 3、Pinia 实现的本地学习应用。H5 使用 hash 路由，底部保留「今日学」「错题库」「我的」三个入口。当前使用内置题库和本机存档，没有账号、云同步或在线大模型。
 
-接口还没有。题目和规则写在 `src/domain/`，页面只渲染 `session.js` 返回的字段。
+## 启动和验证
 
-## 启动
+推荐使用 Node.js 22。安装依赖后执行以下命令。
 
 ```bash
 npm install
 npm run dev:h5
+npm test
+npm run build:h5
 ```
 
-浏览器打开终端里的本地地址。H5 使用 hash 路由。
+开发时访问终端中带 `/dist/build/h5/` 的地址。构建产物位于版本库中的 `dist/build/h5/`。本地预览构建时，在仓库根目录启动静态服务器，再访问该子目录。部署路径由 `vite.config.js` 和 `src/manifest.json` 共同指定。
 
-领域规则自检：
+## 2026 年秋季 · 一年级上册同步题库
 
-```bash
-npm run check:domain
-```
+从「今日学 → 同步题库」或「我的 → 教材与同步题库」进入。可按学科、教材单元或知识模块浏览考查目标，练单题或整组。每个考点有一道原创单选题，提供方法提示和解析。137 道配套题与原有 240 道语数题共用作答和订正流程，合计 377 道。其中 114 道原题可从相应考点加练，不重复计数。时间与周长拓展单独管理。
 
-## 对应关系
+| 学科与教材 | 教材结构 | 模块及考点数 | 配套题 | 关联加练 |
+| --- | --- | --- | ---: | ---: |
+| 语文 · 统编版 | 入学教育和 8 个单元 | 字词句运用 11、口语交际 6、学习习惯 1、识字与写字 10、阅读 10、汉语拼音 16 | 54 | 58 |
+| 数学 · 人教版 | 数学游戏和 6 个单元，含复习与关联 | 综合与实践 4、位置与方向 2、数的认识 14、数的运算 14、解决问题 7、图形的认识 6 | 47 | 56 |
+| 英语 · 人教 PEP 一年级起点 | 5 个单元和 A robot show 复习活动 | 情景对话 9、句意理解 6、核心词汇 11、课堂指令 4、综合运用 6 | 36 | 0 |
 
-- 今日学：`src/pages/today/index.vue`
-- 精准学：`src/pages/precision/`
-- 错题库：`src/pages/mine/wrongs.vue`
-- 问老师：`src/pages/tutor/index.vue`
-- 我的：`src/pages/mine/`
-- 掌握度：`src/domain/mastery.js`
-- 诊断选题：`src/domain/diagnostic.js`
-- 学习路径：`src/domain/path.js`
-- 答疑状态机：`src/domain/tutor.js`
-- 写死的一册数学：`src/domain/content.js`
-- 一年级上册期中试卷：`src/domain/midterm-paper.js`，页面 `src/pages/mine/paper.vue`
-- 今日学期中逐题练习：`src/domain/midterm-quiz.js`，页面 `src/pages/today/index.vue`
+2026 年秋季为适用学期。按公开修订说明、配套目录和教学进度核对单元，未逐页核验各地使用的当季印次。模块和考点由项目归纳，配套题用于练习，不代表考试范围。文字选择题只反映本题作答，听说、实际书写和动手操作需另行观察。
 
-TODO: 接口地址未提供。接入后用接口替换 `src/domain/session.js` 里的计算，页面不改筛选和掌握度公式。
+- 语文参考[人教社一年级上册修订要点](https://www.pep.com.cn/bks/xxyw/jzjd/202505/W020250531415592673618.pdf)及[2026 年秋季教学计划](https://zy.21cnjy.com/26451020)。
+- 数学参考[人教社新版教材简介](https://www.pep.com.cn/xw/zt/hd/12/xjcjs/xx/202409/t20240920_1995566.html)及[2026 秋同步配套书目](https://www.yuntaigo.com/book.action?recordid=b2hsbW5iYWM5Nzg3NTY1MTYyMjUx)。
+- 英语采用[人教社说明](https://www.pep.com.cn/xw/zt/hd/12/xjcjs/xx/202409/t20240920_1995564.html)中的地方课程可选预备级，参考[2026 秋教学进度表](https://jx.panqjy.cn/doc-18658599.html)。各校选用版本可能不同。
 
-## 界面
+题库源数据分别在 `src/domain/curriculum/chinese.js`、`math.js`、`english.js`。各科包含版本、核验说明、来源、单元、篇目或活动主题及考点。`points[].answer` 是从 0 开始的选项下标。`src/domain/question-bank.js` 生成单元和模块索引、练习组及统一题库，判题答案转换为 A、B 或 C。`related.js` 只通过学科内原题号建立加练关联。维护时保留已发布的考点 ID 和原题号，避免错题或续答记录指向其他题目。
 
-数学计算、比大小、数序等题支持本地手写数字 `0–9` 和符号 `+ - = < >` 识别，写在同一行，字符之间留空隙。提交时将笔迹转换成文字，再调用原有评分规则；识别不确定时请孩子核对文字后提交，不显示参考答案，也不要求家长评分。汉字、答语、写话请直接输入文字，也可以使用手机输入法的手写功能。识别全程在本机进行，没有外部请求或新增依赖；模板匹配有书写风格限制，无法保证所有笔迹都能准确识别。
+## 学习流程
 
-运行 `npm run check:handwriting` 检查数字/符号识别与真实页面提交链路；运行 `npm run check:midterm` 检查抽题和完整40题流程。
+### 看图学英语
 
-页底色 `#f4f7f5`，主色 `#1f6f5b`。卡片白底、细边框、16px 圆角。状态颜色按文案分档，文字仍用原字段：未测 / 未开始、进行中 / 学习中、已完成 / 已掌握、已跳过、薄弱。
+首页点击小猫插画进入。认字母时根据物品图片和单词发音选择英文首字母，猜单词时匹配 32 个物品或动物，学短语时匹配 16 个生活动作。点图册中的图片可听英文，字母卡先读字母名再读单词。全部使用[本地插画和发音](docs/picture-english-assets.md)，不需要相机或在线识别服务。
 
-今日学顶部固定教材、主按钮和完成进度，任务列表在中间滚动。底部仍是现在的五个 Tab。章节掌握度用横向比例条，宽度取返回的 `mastery`；未测不画条。
+每轮 5 张图，第一次选对可获得一颗星。选错可继续尝试，结束后可单独复习本轮失分的图片。三种玩法各自续答。看图英语属于兴趣拓展，进度保存在 `study-rounds-v1` 的 `pictures` 中。每轮每张图首次选择计入近七天统计，整轮完成后写入学习记录。图卡在本玩法内复习，不影响每日小练题量、同步教材进度或考试错题。
 
-TODO: 积分、头像兑换、周报正确率、订正率和上周掌握度都还没有字段。这些位置不放假数，上周对比的哑铃图等字段返回后再画。
+### 其他学习入口
+
+参考[科大讯飞 AI 学习机产品介绍](https://edu.iflytek.com/solution/family/learning-pad)中的诊断、学习规划、互动微课与启发式辅导流程，以及[讯飞错题本说明](https://zskzs.iflytek.com/myfiles/c3742620-d654-49cf-9e3d-4c19c361f4c4/gzhqd.html)中的错题归类、解析和订正。不同机型与学段支持范围有差异，以下规则由本项目在本地实现。
+
+| 入口 | 行为 | 主要代码 |
+| --- | --- | --- |
+| 每日小练 | 三科交替出 20 题，语文、数学各 7 题，英语 6 题，每题 5 分，满分 100 分。同科考点不重复。语数沿用原题库，英语使用同步题库。优先选错题的同类题（英语按模块），再补近期少练的内容。旧版未完成的小练保留前 6 题和已提交答案，补齐到 20 题。 | `src/domain/study.js`、`src/pages/today/quiz.vue` |
+| 期中练习 | 从 240 题中分科各抽 20 题，每科含 4 道进阶题。共 200 分，逐题批改并生成分科报告。静态期中试卷另有入口。 | `src/domain/midterm-quiz.js`、`midterm-extra.js`、`midterm-paper.js` |
+| 数学精准学 | 时间与周长拓展，覆盖 4 章、6 个知识点。首次诊断从 6 题开始，最多 10 题。按先修关系和掌握度安排薄弱点学习路径。 | `src/domain/content.js`、`diagnostic.js`、`path.js`、`mastery.js` |
+| 互动课 | 换数试算、必答反馈、要点回顾、每组 3 题。全对按已掌握处理，低于 60% 时优先补基础，同一知识点只下调一次。优先使用新题，题库用完后允许跨组复用。 | `src/pages/lesson/`、`src/domain/session.js` |
+| 问老师 | 练习带题进入、选择例题或输入收录的数学拓展题。先引导列式，可请求提示或分步解析。变式做对或查看最终答案时记一次作答。 | `src/domain/tutor.js`、`src/pages/tutor/` |
+| 错题库 | 按科目和订正状态筛选。三科练习失分即收录，原题重做满分后保留历史错答与笔迹。有其他同知识点题时可另练 1 至 3 题。数学拓展可带题答疑，同题答对或同一知识点一组 3 题全对后标记订正。 | `src/domain/quiz-wrongs.js`、`src/pages/mine/wrongs.vue` |
+| 学情报告 | 近七个本地自然日的答题次数、正确率、练习天数，另列累计订正率、薄弱点及完成记录。重练计入答题次数，满分计为答对。互动试算和微课必答不计入。时间与周长掌握度单独计算，未测保留未测。 | `src/store/summary.js`、`src/pages/mine/parent.vue` |
+
+### 作答与存档
+
+- 部分数学填空支持本地手写识别，字符为 `0–9` 和 `+ - = < >`。请在同一行书写，字符间留空隙。识别不确定时需核对文字后再提交。识别使用笔迹模板，存在误识别可能。汉字、答语、写话用输入框作答，可用系统手写输入法。写话与应用题按题库规则给分，不能覆盖所有等价表述。
+- `learning-state-v1` 保存数学拓展会话，`midterm-quiz-wrongs-v1` 按学科和题号记录三科错题。旧记录没有时间戳时保留在历史中，不纳入近七天统计。
+- `study-rounds-v1` 保存每日小练和期中卷最近一轮、同步题库各组的未完成进度、各考点配套题的最近一次结果、最近 2000 次作答和 100 条完成记录。退出后从第一道未提交的题继续。未提交草稿、单题订正和举一反三的中间进度不恢复。
+- 「我的」中清空学习记录需确认，清空范围包括以上三个存档。切换设备或浏览器不会同步。
+
+### 自检
+
+`npm test` 依次运行 `check:domain`、`check:midterm`、`check:handwriting`、`check:study`、`check:tutor`、`check:curriculum`、`check:pictures`，包含诊断路径、40 题完整流程、手写板、断点续答、错题订正、近七天统计、题干匹配、提示防泄题、三科单元与模块覆盖、选项判分、加练关联和英语图卡的选题、存档与资源校验。
+
+### 首页插画
+
+`src/static/images/study-buddy.webp` 使用内置 image_gen 生成并转为 WebP。生成提示词如下。
+
+> Use case: stylized-concept. A single delightful high-end 3D illustration for a Chinese elementary school learning app. Fully transparent background. An original little white study robot with glossy dark teal visor, two luminous mint smiling eyes and a tiny friendly mouth, yellow ear pads and a tiny green two-leaf sprout antenna. The robot floats joyfully, waving one arm while holding an oversized golden pencil with the other arm, above a slightly tilted open white and turquoise textbook with a yellow bookmark. A few small floating yellow 4-point stars, one pale yellow plus symbol, and a small white paper plane around it. Rounded polished toy vinyl materials, mint and teal accents, clean crisp silhouettes, soft bright studio lighting, subtle ambient occlusion, cheerful and inviting. Compact composition a little wider than tall, robot large and legible even at small size. Entire objects visible, minimal margin. No letters, no writing, no text, no logo, no panels, no ground, no frame, no background.

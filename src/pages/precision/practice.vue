@@ -1,16 +1,26 @@
 <template>
   <z-paging :refresher-enabled="false" :loading-more-enabled="false" :auto="false" :hide-empty-view="true">
     <template #top>
-      <uni-nav-bar title="练习" :border="false" status-bar left-icon="left" background-color="#f4f7f5" color="#1c2430" @clickLeft="goBack" />
+      <uni-nav-bar title="数学拓展练习" :border="false" status-bar left-icon="left" background-color="#f4f7f5" color="#1c2430" @clickLeft="goBack" />
     </template>
-    <view class="sheet">
-      <view class="card" v-if="view.finished">
-        <text class="eyebrow">练习结果</text>
+    <view class="sheet practice">
+      <view class="card" v-if="errorMessage">
+        <text class="title">{{ errorMessage }}</text>
+      </view>
+      <view class="card" v-else-if="view.finished">
+        <text class="eyebrow">{{ view.kpName }} · 练习结果</text>
         <view class="result-score">做对 {{ view.correctCount }} / {{ view.totalCount }}</view>
         <view class="muted result">{{ view.resultText }}</view>
+        <view v-for="item in view.review" :key="item.itemId" class="row review" @click="askTeacher(item.itemId)">
+          <text>{{ item.stem }}</text>
+          <text class="link">问老师 ›</text>
+        </view>
       </view>
       <view class="card" v-else>
-        <text class="muted">第 {{ view.currentIndex }} / {{ view.totalCount }} 题</text>
+        <view class="row">
+          <text class="status is-doing">{{ view.kpName }}</text>
+          <text class="muted">第 {{ view.currentIndex }} / {{ view.totalCount }} 题</text>
+        </view>
         <view class="meter">
           <view class="meter__bar" :style="{ width: meterWidth(view.currentIndex, view.totalCount) }" />
         </view>
@@ -28,11 +38,15 @@
       </view>
     </view>
     <template #bottom>
-      <view class="bottom-bar" v-if="view.finished">
-        <button class="primary" @click="goToday">返回今日学</button>
+      <view class="bottom-bar" v-if="errorMessage">
+        <button class="primary" @click="goBack">返回</button>
+      </view>
+      <view class="bottom-bar" v-else-if="view.finished">
+        <button v-if="nextTask" class="primary" @click="openTask(nextTask, true)">下一步 · {{ nextTask.title }}</button>
+        <button v-else class="primary" @click="showResult">查看学习结果</button>
       </view>
       <view class="bottom-bar actions" v-else>
-        <button class="ghost" @click="askTeacher">问老师</button>
+        <button class="ghost" @click="askTeacher(view.itemId)">问老师</button>
         <button class="primary" :loading="loading" :disabled="loading || !selectedId" @click="submit">提交</button>
       </view>
     </template>
@@ -41,16 +55,20 @@
 
 <script setup>
 // 练习节点 id
-import { onLoad } from '@dcloudio/uni-app'
+import { onHide, onLoad, onShow } from '@dcloudio/uni-app'
 // 练习作答
 import { useLearningStore } from '@/store/learning.js'
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
+import { goBack, openTask, showResult } from './navigation.js'
 
 const store = useLearningStore()
 const nodeId = ref('')
+const errorMessage = ref('')
+const nextTask = computed(() => store.currentTask)
 const loading = ref(false)
 const selectedId = ref('')
 const startedAt = ref(Date.now())
+let elapsedMs = 0
 const view = ref({
   finished: false,
   stem: '',
@@ -81,6 +99,7 @@ function loadView() {
   if (next.itemId !== view.value.itemId) {
     selectedId.value = ''
     startedAt.value = Date.now()
+    elapsedMs = 0
   }
   view.value = next
 }
@@ -89,7 +108,7 @@ function loadView() {
 function submit() {
   loading.value = true
   try {
-    const seconds = Math.round((Date.now() - startedAt.value) / 1000)
+    const seconds = Math.round((elapsedMs + Date.now() - startedAt.value) / 1000)
     store.submitPractice({ nodeId: nodeId.value, optionId: selectedId.value, seconds })
     loadView()
   } catch (error) {
@@ -100,39 +119,35 @@ function submit() {
 }
 
 /** 带着当前题去问老师。 */
-function askTeacher() {
-  if (!view.value.itemId) {
+function askTeacher(itemId) {
+  if (!itemId) {
     return
   }
   try {
-    store.openTutor(view.value.itemId)
-    uni.switchTab({ url: '/pages/tutor/index' })
+    store.openTutor(itemId)
+    uni.navigateTo({ url: '/pages/tutor/index' })
   } catch (error) {
     uni.showToast({ title: error.message, icon: 'none' })
   }
-}
-
-/** 返回今日学。 */
-function goToday() {
-  uni.switchTab({ url: '/pages/today/index' })
-}
-
-/** 返回上一页。 */
-function goBack() {
-  uni.navigateBack()
 }
 
 onLoad((query) => {
-  nodeId.value = query.nodeId || ''
   try {
+    nodeId.value = decodeURIComponent(query.nodeId || '')
     loadView()
   } catch (error) {
-    uni.showToast({ title: error.message, icon: 'none' })
+    errorMessage.value = error.message
   }
 })
+
+// 将在问老师页面停留的时间从练习用时中扣除。
+onHide(() => { elapsedMs += Date.now() - startedAt.value })
+onShow(() => { startedAt.value = Date.now() })
 </script>
 
-<style>
+<style scoped>
+.practice { max-width: 760px; margin: 0 auto; }
+.review { padding-top: 14px; border-top: 1px solid #e7eeea; margin-top: 14px; }
 .result-score {
   margin-top: 8px;
   font-size: 28px;

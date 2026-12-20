@@ -8,6 +8,8 @@
   },
   "pages": [
     { "path": "pages/today/index", "style": { "navigationStyle": "custom" } },
+    { "path": "pages/today/quiz", "style": { "navigationStyle": "custom" } },
+    { "path": "pages/english/index", "style": { "navigationStyle": "custom" } },
     { "path": "pages/precision/index", "style": { "navigationStyle": "custom" } },
     { "path": "pages/lesson/index", "style": { "navigationStyle": "custom" } },
     { "path": "pages/tutor/index", "style": { "navigationStyle": "custom" } },
@@ -28,7 +30,7 @@
     "backgroundColor": "#f4f7f5"
   },
   "tabBar": {
-    "color": "#8b93a7",
+    "color": "#667b76",
     "selectedColor": "#1f6f5b",
     "backgroundColor": "#ffffff",
     "borderStyle": "white",

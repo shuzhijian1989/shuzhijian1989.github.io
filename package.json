@@ -5,9 +5,14 @@
   "scripts": {
     "dev:h5": "uni",
     "build:h5": "uni build",
-    "check:domain": "node --experimental-detect-module src/domain/self-check.js",
+    "check:domain": "node --experimental-default-type=module src/domain/self-check.js",
     "check:midterm": "node --experimental-default-type=module scripts/check-midterm.mjs",
-    "check:handwriting": "node --experimental-default-type=module scripts/check-recognition.mjs"
+    "check:handwriting": "node --experimental-default-type=module scripts/check-recognition.mjs && node scripts/check-handwriting.cjs",
+    "check:study": "node --experimental-default-type=module scripts/check-study.mjs && node scripts/check-quiz-wrongs.cjs",
+    "check:tutor": "node --experimental-default-type=module scripts/check-tutor.mjs",
+    "check:curriculum": "node --experimental-default-type=module scripts/check-curriculum.mjs",
+    "check:pictures": "node --experimental-default-type=module scripts/check-picture-english.mjs",
+    "test": "npm run check:domain && npm run check:midterm && npm run check:handwriting && npm run check:study && npm run check:tutor && npm run check:curriculum && npm run check:pictures"
   },
   "dependencies": {
     "@dcloudio/uni-app": "3.0.0-alpha-5030220261016001",

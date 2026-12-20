@@ -43,13 +43,14 @@ assert.equal(supportsLocalHandwriting({ subject: '数学', grade: 'fill', topic:
 
 const saved = [], toasts = []
 const context = vm.createContext({
-  onHide() {}, onBeforeUnmount() {}, setTimeout: () => 1, clearTimeout() {},
+  defineOptions() {},
+  onLoad() {}, onHide() {}, onBeforeUnmount() {}, saveAnswer() {}, setTimeout: () => 1, clearTimeout() {},
   ref: value => ({ value }), computed: getter => ({ get value() { return getter() } }), watch() {},
   gradeQuizAnswer, recognizeHandwriting, supportsLocalHandwriting,
   createQuiz: () => [], buildQuizReport: () => ({}), saveQuizWrong: record => saved.push(record),
   uni: { showToast: toast => toasts.push(toast) }
 })
-const source = fs.readFileSync('src/pages/today/index.vue', 'utf8')
+const source = fs.readFileSync('src/pages/today/quiz.vue', 'utf8')
 vm.runInContext(source.split('<script setup>')[1].split('</script>')[0].replace(/^import .*$/gm, ''), context)
 const run = code => vm.runInContext(code, context)
 context.sampleNine = ink(samples[0][1])

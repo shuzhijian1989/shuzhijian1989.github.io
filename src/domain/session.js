@@ -1,5 +1,5 @@
 /**
- * 五个页面共用的学习会话。页面只读这里返回的字段。
+ * 数学拓展的学习会话。页面只读这里返回的字段。
  * TODO: 接口尚未提供，规则在本地计算，不发请求。
  */
 import { chapters, getItem, getKnowledgePoint, getLesson, items, knowledgePoints, lessons, textbook } from './content.js'
@@ -29,6 +29,23 @@ export function createInitialState() {
   }
 }
 
+/** 兼容旧版错题和已提前学完的微课。历史作答没有时间戳时不补造日期。 */
+export function restoreState(saved) {
+  const state = { ...createInitialState(), ...saved }
+  state.wrongs = state.wrongs.map((wrong) => ({ ...wrong, corrected: !!wrong.corrected }))
+  for (const attempt of state.attempts) {
+    if (attempt.source === 'diagnostic' && !attempt.correct && !state.wrongs.some((wrong) => wrong.itemId === attempt.itemId)) {
+      state.wrongs.push({ itemId: attempt.itemId, kpId: attempt.kpId, corrected: false })
+    }
+  }
+  for (const node of state.pathNodes) {
+    if (node.lessonId && state.lessonProgress[node.lessonId]?.done && ['进行中', '未开始'].includes(node.status)) {
+      state.pathNodes = completeLessonNode(state, node.lessonId)
+    }
+  }
+  return state
+}
+
 /** 诊断模块用的内容包。 */
 function diagnosticContent() {
   return { chapters, knowledgePoints, items }
@@ -37,6 +54,7 @@ function diagnosticContent() {
 /** 记一次作答。变式的时长按缺失处理。 */
 function recordAttempt(state, attempt) {
   state.attempts.push({
+    at: Date.now(),
     kpId: attempt.kpId,
     itemId: attempt.itemId,
     correct: attempt.correct,
@@ -49,16 +67,17 @@ function recordAttempt(state, attempt) {
   if (score != null && score < 0.6) {
     state.forcedMasteredKpIds = state.forcedMasteredKpIds.filter((id) => id !== attempt.kpId)
   }
-  if (!attempt.correct && (attempt.source === 'practice' || attempt.source === 'variant')) {
-    if (!state.wrongs.some((item) => item.itemId === attempt.itemId)) {
-      state.wrongs.push({ itemId: attempt.itemId, kpId: attempt.kpId })
-    }
+  const wrong = state.wrongs.find((item) => item.itemId === attempt.itemId)
+  if (wrong) {
+    wrong.corrected = attempt.correct
+  } else if (!attempt.correct) {
+    state.wrongs.push({ itemId: attempt.itemId, kpId: attempt.kpId, corrected: false })
   }
 }
 
 /** 追加一条学习记录。 */
 function pushRecord(state, text) {
-  state.records.push({ id: String(state.records.length + 1), text })
+  state.records.push({ id: String(state.records.length + 1), text, at: Date.now() })
 }
 
 /** 今日任务。没有诊断时只有诊断一步。 */
@@ -68,6 +87,7 @@ export function todayView(state) {
       tasks: [
         {
           id: 'diagnostic',
+          kpId: '',
           type: '诊断',
           title: '首次诊断',
           status: state.diagnostic ? '进行中' : '未开始',
@@ -81,6 +101,7 @@ export function todayView(state) {
   return {
     tasks: state.pathNodes.map((node) => ({
       id: node.id,
+      kpId: node.kpId,
       type: node.type,
       title: `${getKnowledgePoint(node.kpId).name}${node.type}`,
       status: node.status,
@@ -143,6 +164,7 @@ export function resultView(state) {
       id: item.id,
       name: item.name,
       status: item.status,
+      mastery: item.score,
       masteryText: masteryText(item.score, item.status)
     }))
   return {
@@ -183,6 +205,7 @@ export function diagnosticView(state) {
     answeredCount,
     plannedCount,
     stem: item.stem,
+    kpName: getKnowledgePoint(item.kpId).name,
     itemId: item.id,
     options: item.options.map((option) => ({ id: option.id, text: option.text }))
   }
@@ -220,7 +243,7 @@ export function submitDiagnosticAnswer(state, payload) {
   return next
 }
 
-/** 练习页。做完后只返回结果文案。 */
+/** 作答时仅返回当前题，练完后可针对错题进入问老师。 */
 export function practiceView(state, nodeId) {
   const node = state.pathNodes.find((item) => item.id === nodeId)
   if (!node || node.type !== '练习') {
@@ -232,6 +255,9 @@ export function practiceView(state, nodeId) {
       finished: true,
       nodeId: node.id,
       kpId: node.kpId,
+      kpName: getKnowledgePoint(node.kpId).name,
+      review: node.answers.filter((answer) => !answer.correct)
+        .map((answer) => ({ itemId: answer.itemId, stem: getItem(answer.itemId).stem })),
       stem: '',
       options: [],
       itemId: '',
@@ -242,13 +268,17 @@ export function practiceView(state, nodeId) {
     }
   }
   const item = getItem(node.itemIds[node.answers.length])
+  // 同类题的答案在原始题库里常处于同一位置。轮换展示顺序，保留选项 id，刷新后顺序稳定。
+  const shift = node.answers.length % item.options.length
+  const options = item.options.slice(shift).concat(item.options.slice(0, shift))
   return {
     finished: false,
     nodeId: node.id,
     kpId: node.kpId,
+    kpName: getKnowledgePoint(node.kpId).name,
     stem: item.stem,
     itemId: item.id,
-    options: item.options.map((option) => ({ id: option.id, text: option.text })),
+    options: options.map((option) => ({ id: option.id, text: option.text })),
     currentIndex: node.answers.length + 1,
     totalCount: 3,
     correctCount,
@@ -289,6 +319,11 @@ export function submitPracticeAnswer(state, payload) {
     next.pathNodes = branched.pathNodes
     next.forcedMasteredKpIds = branched.forcedMasteredKpIds
     next.downgradeUsedKpIds = branched.downgradeUsedKpIds
+    if (branched.correctCount === branched.totalCount) {
+      next.wrongs.forEach((wrong) => {
+        if (wrong.kpId === node.kpId) wrong.corrected = true
+      })
+    }
     pushRecord(next, `${getKnowledgePoint(node.kpId).name}练习完成`)
   }
   return next
@@ -306,7 +341,7 @@ export function lessonListView(state) {
           id: lesson.id,
           title: lesson.title,
           durationText: lesson.durationText,
-          doneText: state.lessonProgress[lesson.id] && state.lessonProgress[lesson.id].done ? '已学完' : '未学完'
+          doneText: state.lessonProgress[lesson.id]?.done ? '已学完' : state.lessonProgress[lesson.id] ? '学习中' : '未学完'
         }))
     }))
   }
@@ -323,6 +358,7 @@ export function lessonView(state, lessonId) {
   const practice = state.pathNodes.find((item) => item.kpId === lesson.kpId && item.type === '练习' && item.status !== '已完成' && item.status !== '已跳过')
   return {
     lessonId: lesson.id,
+    kpId: lesson.kpId,
     title: lesson.title,
     durationText: lesson.durationText,
     nodeIndex: progress.index + 1,
@@ -333,6 +369,11 @@ export function lessonView(state, lessonId) {
     feedback: progress.answered[node.id] || '',
     canNext: node.kind === '讲解' || !!progress.answered[node.id],
     done: progress.done,
+    recap: progress.done ? lesson.nodes.map((part) => ({
+      id: part.id,
+      text: part.text,
+      feedback: progress.answered[part.id] || ''
+    })) : [],
     practiceNodeId: practice ? practice.id : ''
   }
 }
@@ -392,18 +433,20 @@ export function wrongView(state) {
       groups.push(group)
     }
     const item = getItem(wrong.itemId)
-    group.items.push({ itemId: item.id, stem: item.stem })
+    group.items.push({ itemId: item.id, stem: item.stem, corrected: !!wrong.corrected })
   })
   return { groups }
 }
 
-/** 从错题回到该知识点练习。 */
-export function openWrongPractice(state, knowledgePointId) {
+/** 从互动课或错题库进入同一知识点练习。 */
+export function openPractice(state, knowledgePointId, source = '回练') {
   const next = copyState(state)
-  const ensured = ensurePracticeNode(next, knowledgePointId)
+  const ensured = ensurePracticeNode(next, knowledgePointId, source)
   next.pathNodes = ensured.pathNodes
   return { state: next, nodeId: ensured.nodeId }
 }
+
+export { openPractice as openWrongPractice }
 
 /** 学习记录，最近的在前。 */
 export function recordView(state) {
@@ -418,7 +461,7 @@ export function parentView(state) {
   }
 }
 
-/** 当前教材。只有写死的一册。 */
+/** 返回精准学的拓展内容信息。 */
 export function textbookView() {
   return { name: textbook.name, subject: textbook.subject }
 }

@@ -4,13 +4,18 @@
       <uni-nav-bar title="我的" :border="false" status-bar background-color="#f4f7f5" color="#1c2430" />
     </template>
     <view class="sheet">
-      <view class="card">
-        <text class="eyebrow">{{ textbook.subject }}</text>
-        <text class="title">{{ textbook.name }}</text>
+      <view class="card profile">
+        <image class="buddy" src="/static/images/study-buddy.webp" mode="aspectFit" />
+        <view>
+          <view class="title">舒琛柯</view>
+          <text class="muted">一年级上册 · 语文、数学、英语</text>
+        </view>
       </view>
+      <view class="card"><week-progress :summary="summary" link /></view>
       <view class="card menu">
         <view v-for="item in entries" :key="item.url" class="menu-item" @click="openEntry(item)">
-          <text>{{ item.title }}</text>
+          <uni-icons :type="item.icon" color="#1f6f5b" size="22" />
+          <text class="label">{{ item.title }}</text>
           <view class="chevron" />
         </view>
       </view>
@@ -22,23 +27,20 @@
 <script setup>
 // 我的入口。家长页只读，没有管控。
 const entries = [
-  { title: '教材版本', url: '/pages/mine/textbook' },
-  { title: '错题库', url: '/pages/mine/wrongs' },
-  { title: '掌握度', url: '/pages/mine/report' },
-  { title: '学习记录', url: '/pages/mine/records' },
-  { title: '家长学情', url: '/pages/mine/parent' },
-  { title: '期中试卷', url: '/pages/mine/paper' }
+  { title: '家长学情', icon: 'staff', url: '/pages/mine/parent' },
+  { title: '学习记录', icon: 'calendar', url: '/pages/mine/records' },
+  { title: '错题库', icon: 'compose', url: '/pages/mine/wrongs' },
+  { title: '数学拓展掌握度', icon: 'medal', url: '/pages/mine/report' },
+  { title: '期中试卷', icon: 'list', url: '/pages/mine/paper' },
+  { title: '教材与同步题库', icon: 'folder-add', url: '/pages/mine/textbook' }
 ]
 
 // 学习进度
-import { useLearningStore } from '@/store/learning.js'
-import { computed } from 'vue'
+import { useStudySummary } from '@/store/summary.js'
+import { clearStudy } from '@/domain/study.js'
 import { clearQuizWrongs } from '@/domain/quiz-wrongs.js'
 
-const store = useLearningStore()
-
-/** 当前教材，只展示学科和册名。 */
-const textbook = computed(() => store.textbookCard)
+const { store, summary, refresh } = useStudySummary()
 
 /** 打开二级页。 */
 function openEntry(item) {
@@ -51,13 +53,27 @@ function openEntry(item) {
 
 /** 清空本地进度。没有账号接口，只清本机。 */
 function reset() {
-  clearQuizWrongs()
-  store.reset()
-  uni.showToast({ title: '已清空', icon: 'none' })
+  uni.showModal({
+    title: '清空本地学习记录？',
+    content: '本机的作答、错题、学习进度和问老师对话将全部删除，无法恢复。',
+    confirmText: '清空',
+    confirmColor: '#b34132',
+    success: ({ confirm }) => {
+      if (!confirm) return
+      clearStudy()
+      clearQuizWrongs()
+      store.reset()
+      refresh()
+      uni.showToast({ title: '已清空', icon: 'none' })
+    }
+  })
 }
 </script>
 
-<style>
+<style scoped>
+.profile { display: flex; align-items: center; gap: 12px; background: #dff7ec; }
+.buddy { width: 84px; height: 72px; }
+.label { margin-left: 12px; flex: 1; }
 .menu {
   padding-top: 4px;
   padding-bottom: 4px;

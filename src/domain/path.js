@@ -31,61 +31,64 @@ function usedItemIds(state) {
   return ids
 }
 
-/** 按目标难度抽 3 道未用过的题。抽不到就抛错，不塞空题。 */
+/** 优先抽新题。剩余题不足一组时，按上次使用顺序放回最早的题，组内仍不重复。 */
 function pickThree(state, knowledgePointId, targets) {
-  const used = usedItemIds(state)
+  const pool = items.filter((item) => item.kpId === knowledgePointId && item.role !== 'variant')
+  const recent = [...new Set(usedItemIds(state).reverse())].filter((id) => pool.some((item) => item.id === id))
+  const used = recent.slice(0, Math.max(0, pool.length - targets.length))
   const itemIds = []
   targets.forEach((target) => {
-    const item = pickItem(items, knowledgePointId, target, used.concat(itemIds))
+    const item = pickItem(pool, knowledgePointId, target, used.concat(itemIds))
     itemIds.push(item.id)
   })
   return itemIds
 }
 
 /** 微课节点。 */
-function lessonNode(knowledgePointId, status, source) {
+function lessonNode(state, knowledgePointId, source) {
+  const lessonId = `lesson-${knowledgePointId}`
   return {
     id: `path-lesson-${knowledgePointId}-${source}`,
     type: '微课',
     kpId: knowledgePointId,
-    lessonId: `lesson-${knowledgePointId}`,
-    status,
+    lessonId,
+    status: state.lessonProgress[lessonId]?.done ? '已完成' : '未开始',
     source,
     resultText: ''
   }
 }
 
 /** 练习节点。固定 3 道题。 */
-function practiceNode(knowledgePointId, itemIds, status, source) {
+function practiceNode(state, knowledgePointId, targets, source) {
+  const itemIds = pickThree(state, knowledgePointId, targets)
   return {
-    id: `path-practice-${knowledgePointId}-${source}-${itemIds[0]}`,
+    id: `path-practice-${knowledgePointId}-${source}-${itemIds[0]}-${state.pathNodes.length}`,
     type: '练习',
     kpId: knowledgePointId,
     itemIds,
     answers: [],
-    status,
+    status: '未开始',
     source,
     resultText: ''
   }
 }
 
-/** 没有进行中的节点时，把下一节未开始的标成进行中。 */
-function activateNext(nodes) {
-  if (nodes.some((node) => node.status === '进行中')) {
-    return nodes
-  }
-  const next = nodes.find((node) => node.status === '未开始')
-  if (!next) {
-    return nodes
-  }
-  return nodes.map((node) => (node.id === next.id ? { ...node, status: '进行中' } : node))
+/** 从错题库跨知识点回练时也只保留一个当前任务。 */
+function activateNext(nodes, preferredId) {
+  const available = nodes.filter((node) => node.status === '进行中' || node.status === '未开始')
+  const next = available.find((node) => node.id === preferredId)
+    || available.find((node) => node.status === '进行中')
+    || available[0]
+  if (!next) return nodes
+  return nodes.map((node) => {
+    if (node.id === next.id) return { ...node, status: '进行中' }
+    if (node.status === '进行中') return { ...node, status: '未开始' }
+    return node
+  })
 }
 
 /** 诊断结束后生成路径。已有节点时不推倒重排。 */
 export function buildInitialPath(state) {
-  if (state.pathNodes.length) {
-    return state.pathNodes
-  }
   const weak = knowledgePoints
     .map((knowledgePoint) => ({
       knowledgePoint,
@@ -102,10 +105,17 @@ export function buildInitialPath(state) {
     const rightScore = right.score == null ? -1 : right.score
     return leftScore - rightScore
   })
-  const nodes = []
+  // 诊断中途也可能从错题库回练，须保留已作答记录并补齐其余薄弱点。
+  const nodes = state.pathNodes.slice()
   weak.forEach((row) => {
-    nodes.push(lessonNode(row.knowledgePoint.id, '未开始', '薄弱'))
-    nodes.push(practiceNode(row.knowledgePoint.id, pickThree(state, row.knowledgePoint.id, [0.4, 0.4, 0.6]), '未开始', '薄弱'))
+    const id = row.knowledgePoint.id
+    const related = nodes.filter((node) => node.kpId === id)
+    if (!related.some((node) => node.type === '微课')) {
+      nodes.push(lessonNode(state, id, '薄弱'))
+    }
+    if (!related.some((node) => node.type === '练习' && (node.source === '薄弱' || node.status === '未开始' || node.status === '进行中'))) {
+      nodes.push(practiceNode(state, id, [0.4, 0.4, 0.6], '薄弱'))
+    }
   })
   return activateNext(nodes)
 }
@@ -126,35 +136,37 @@ export function branchPractice(state, nodeId) {
   let forced = state.forcedMasteredKpIds.slice()
   let downgradeUsed = state.downgradeUsedKpIds.slice()
   let resultText = ''
+  let nextId
   if (accuracy > 0.9) {
     if (!forced.includes(node.kpId)) {
       forced.push(node.kpId)
     }
     nodes = nodes.map((item) => {
-      if (item.kpId === node.kpId && item.status === '未开始') {
+      if (item.kpId === node.kpId && (item.status === '未开始' || item.status === '进行中')) {
         return { ...item, status: '已跳过' }
       }
       return item
     })
-    resultText = `这组做对 ${correctCount} 题，正确率高于 90%，跳过已掌握内容。`
+    resultText = '三题全对，这个知识点已巩固。'
   } else if (accuracy < 0.6 && !downgradeUsed.includes(node.kpId)) {
     downgradeUsed = downgradeUsed.concat(node.kpId)
     const inserted = downgradeNodes(state, node.kpId, nodes)
+    nextId = inserted.nodes[0]?.id
     nodes = nodes.filter((item) => !inserted.removeIds.includes(item.id))
     const finishedIndex = nodes.findIndex((item) => item.id === nodeId)
     nodes = nodes.slice(0, finishedIndex + 1).concat(inserted.nodes).concat(nodes.slice(finishedIndex + 1))
     const basicName = inserted.nodes.length ? getKnowledgePoint(inserted.nodes[0].kpId).name : ''
     resultText = basicName
-      ? `这组做对 ${correctCount} 题，正确率低于 60%，接下来学习「${basicName}」。`
+      ? `这组正确率低于 60%，先练一练「${basicName}」的基础题。`
       : `这组做对 ${correctCount} 题，正确率低于 60%，接下来做更基础的题。`
   } else if (accuracy < 0.6) {
-    resultText = `这组做对 ${correctCount} 题，正确率低于 60%。这个知识点已经降过一次，先进入下一项。`
+    resultText = '这组正确率低于 60%，可以去错题库看看哪一步还不熟悉。'
   } else {
-    resultText = `这组做对 ${correctCount} 题，先进入下一项。`
+    resultText = '还有一道题可以去错题库再练一练。'
   }
   nodes = nodes.map((item) => (item.id === nodeId ? { ...item, resultText } : item))
   return {
-    pathNodes: activateNext(nodes),
+    pathNodes: activateNext(nodes, nextId),
     forcedMasteredKpIds: forced,
     downgradeUsedKpIds: downgradeUsed,
     resultText,
@@ -169,6 +181,7 @@ function downgradeNodes(state, knowledgePointId, nodes) {
   const candidates = knowledgePoint.prerequisiteIds
     .map((id) => getKnowledgePoint(id))
     .filter((item) => {
+      if (statusOf(state, item.id) === '已掌握' || state.lessonProgress[`lesson-${item.id}`]?.done) return false
       const related = nodes.filter((node) => node.kpId === item.id && node.type === '微课')
       if (!related.length) {
         return true
@@ -191,11 +204,11 @@ function downgradeNodes(state, knowledgePointId, nodes) {
         nodes: existing.map((node) => ({ ...node, source: '降级', status: '未开始' }))
       }
     }
-    const lesson = lessonNode(target.id, '未开始', '降级')
-    const practice = practiceNode(target.id, pickThree(state, target.id, [0.4, 0.4, 0.4]), '未开始', '降级')
+    const lesson = lessonNode(state, target.id, '降级')
+    const practice = practiceNode(state, target.id, [0.4, 0.4, 0.4], '降级')
     return { removeIds: [], nodes: [lesson, practice] }
   }
-  const practice = practiceNode(knowledgePointId, pickThree(state, knowledgePointId, [0.4, 0.4, 0.4]), '未开始', '降级')
+  const practice = practiceNode(state, knowledgePointId, [0.4, 0.4, 0.4], '降级')
   return { removeIds: [], nodes: [practice] }
 }
 
@@ -210,17 +223,17 @@ export function completeLessonNode(state, lessonId) {
   return activateNext(nodes)
 }
 
-export function ensurePracticeNode(state, knowledgePointId) {
+export function ensurePracticeNode(state, knowledgePointId, source = '回练') {
   const existing = state.pathNodes.find((node) => node.kpId === knowledgePointId && node.type === '练习' && node.status !== '已完成' && node.status !== '已跳过')
   if (existing) {
     return {
-      pathNodes: state.pathNodes.map((node) => (node.id === existing.id ? { ...node, status: '进行中' } : node)),
+      pathNodes: activateNext(state.pathNodes, existing.id),
       nodeId: existing.id
     }
   }
-  const practice = practiceNode(knowledgePointId, pickThree(state, knowledgePointId, [0.4, 0.4, 0.6]), '进行中', '回练')
+  const practice = practiceNode(state, knowledgePointId, [0.4, 0.4, 0.6], source)
   return {
-    pathNodes: state.pathNodes.concat(practice),
+    pathNodes: activateNext(state.pathNodes.concat(practice), practice.id),
     nodeId: practice.id
   }
 }

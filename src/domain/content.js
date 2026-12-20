@@ -1,13 +1,7 @@
-/**
- * 写死的一册数学。
- * TODO: 正式册次未确认，按文档示例使用人教版一年级上。
- * TODO: 接口尚未提供，题目不走请求。
- */
-
-/** 教材版本。页面直接展示 name。 */
+/** 精准学使用独立的拓展内容，保留旧 ID。三科同步教材见 question-bank.js。 */
 export const textbook = {
   id: 'pep-g3-a',
-  name: '人教版一年级上',
+  name: '数学拓展 · 时间与周长',
   subject: '数学'
 }
 
@@ -75,7 +69,7 @@ function hourItem(hours, extraMinutes, level, role) {
     steps: extraMinutes
       ? ['1 时 = 60 分', `${hours} 时是 ${hours} 个 60 分`, `再加 ${extraMinutes} 分，得到 ${answer} 分`]
       : ['1 时 = 60 分', `${hours} 时是 ${hours} 个 60 分`, `${key.replace('*', '×')}=${answer}，所以是 ${answer} 分`],
-    keySteps: [key, key.replace('*', '×')]
+    keySteps: [key, `60*${hours}${extraMinutes ? '+' + extraMinutes : ''}`]
   })
 }
 
@@ -92,14 +86,14 @@ function minuteItem(minutes, extraSeconds, level, role) {
     role,
     expectedSeconds: 40,
     stem,
-    matchKey: `${fact}合秒`,
+    matchKey: fact,
     choices: [`${answer - 30} 秒`, `${answer} 秒`, `${answer + 60} 秒`],
     answerIndex: 1,
     answerText: String(answer),
     guideQuestion: `这道题说的是 ${fact}，要求换成多少秒。你还记得 1 分和秒是什么关系吗？`,
     firstHint: '1 分 = 60 秒',
-    steps: [`1 分 = 60 秒`, `${key.replace('*', '×')}=${answer}`, `所以是 ${answer} 秒`],
-    keySteps: [key, key.replace('*', '×')]
+    steps: ['1 分 = 60 秒', `先算 ${minutes} 个 60 秒${extraSeconds ? '，再加上 ' + extraSeconds + ' 秒' : ''}`, `${key.replace('*', '×')}=${answer}，所以是 ${answer} 秒`],
+    keySteps: [key, `60*${minutes}${extraSeconds ? '+' + extraSeconds : ''}`]
   })
 }
 
@@ -114,24 +108,24 @@ function elapsedItem(startHour, endHour, level, role) {
     role,
     expectedSeconds: 35,
     stem: `${fact}，经过了多少时？`,
-    matchKey: fact,
+    matchKey: fact.slice(1),
     choices: [`${answer + 2} 时`, `${answer} 时`, `${answer + 1} 时`],
     answerIndex: 1,
     answerText: String(answer),
     guideQuestion: `这道题是 ${fact}，要求经过了多久。你觉得应该用结束时刻减去开始时刻吗？`,
     firstHint: '用结束时刻减去开始时刻',
-    steps: [`结束是 ${endHour} 时，开始是 ${startHour} 时`, `${endHour}-${startHour}=${answer}`, `经过了 ${answer} 时`],
-    keySteps: [`${endHour}-${startHour}`, `${endHour}－${startHour}`]
+    steps: [`结束是 ${endHour} 时，开始是 ${startHour} 时`, '用结束时刻减去开始时刻', `${endHour}-${startHour}=${answer}，经过了 ${answer} 时`],
+    keySteps: [`${endHour}-${startHour}`]
   })
 }
 
 /** 三角形周长。 */
-function periItem(sides, level, role) {
+function periItem(sides, level, role, id = `peri-${sides.join('-')}-${level}-${role}`) {
   const answer = sides[0] + sides[1] + sides[2]
   const fact = `三条边是 ${sides[0]} 厘米、${sides[1]} 厘米、${sides[2]} 厘米`
   const key = `${sides[0]}+${sides[1]}+${sides[2]}`
   return choiceItem({
-    id: `peri-${sides.join('-')}-${level}-${role}`,
+    id,
     kpId: 'kp-peri',
     level,
     role,
@@ -143,7 +137,7 @@ function periItem(sides, level, role) {
     answerText: String(answer),
     guideQuestion: `这道题给出${fact}，要求周长。你还记得周长是怎么来的吗？`,
     firstHint: '周长是所有边的长度相加',
-    steps: ['周长要把每条边都加进去', `${key}=${answer}`, `周长是 ${answer} 厘米`],
+    steps: ['周长是绕图形一周的长度', '三条边各加一次，检查有没有漏掉一条', `${key}=${answer}，周长是 ${answer} 厘米`],
     keySteps: [key]
   })
 }
@@ -165,8 +159,8 @@ function rectItem(length, width, level, role) {
     answerText: String(answer),
     guideQuestion: `这道题是长方形，${fact}，要求周长。你还记得周长和长、宽是什么关系吗？`,
     firstHint: '（长 + 宽）× 2',
-    steps: ['长方形周长用（长 + 宽）× 2', `(${length}+${width})×2=${answer}`, `周长是 ${answer} 厘米`],
-    keySteps: [`(${length}+${width})*2`, `(${length}+${width})×2`, `${length}+${width}`]
+    steps: ['先把一条长和一条宽相加', '另外两条边一样长，所以把刚才的和乘 2', `(${length}+${width})×2=${answer}，周长是 ${answer} 厘米`],
+    keySteps: [`(${length}+${width})*2`, `(${width}+${length})*2`, `2*(${length}+${width})`, `2*(${width}+${length})`, `${length}+${width}+${length}+${width}`]
   })
 }
 
@@ -188,7 +182,7 @@ function squareItem(side, level, role) {
     guideQuestion: `这道题是正方形，${fact}，要求周长。你还记得周长和边长是什么关系吗？`,
     firstHint: '边长 × 4',
     steps: ['正方形四条边一样长', `边长 × 4 = ${side}×4`, `周长是 ${answer} 厘米`],
-    keySteps: [`${side}*4`, `${side}×4`]
+    keySteps: [`${side}*4`, `4*${side}`, Array(4).fill(side).join('+')]
   })
 }
 
@@ -228,7 +222,8 @@ export const items = [
   periItem([2, 3, 4], 2, 'bank'),
   periItem([4, 4, 4], 2, 'bank'),
   periItem([5, 5, 6], 2, 'bank'),
-  periItem([2, 2, 5], 2, 'bank'),
+  // 旧题的 2、2、5 无法组成三角形。保留原编号与周长，兼容已存学习记录。
+  periItem([3, 3, 3], 2, 'bank', 'peri-2-2-5-2-bank'),
   periItem([6, 6, 6], 2, 'bank'),
   periItem([4, 5, 6], 3, 'bank'),
   periItem([5, 6, 7], 4, 'bank'),
@@ -383,11 +378,22 @@ export function getVariant(knowledgePointId) {
   return items.find((item) => item.kpId === knowledgePointId && item.role === 'variant') || null
 }
 
-/** 给问老师自由入口用的匹配。对不上返回 null。 */
+function compactQuestion(text) {
+  return String(text || '').replace(/[\s，、。？！,?!]/g, '').replace(/小时/g, '时').replace(/分钟/g, '分').replace(/秒钟/g, '秒')
+}
+
+/** 先对整道题，再对题中条件。数字必须完整一致，避免把「从 2 时到 5 时」认成「2 时」。 */
 export function matchItemByText(text) {
-  const compact = String(text || '').replace(/\s/g, '')
-  if (!compact) {
-    return null
-  }
-  return items.find((item) => item.role !== 'variant' && compact.includes(String(item.matchKey).replace(/\s/g, ''))) || null
+  const compact = compactQuestion(text)
+  const bank = items.filter(item => item.role === 'bank')
+  const exact = bank.find(item => compact === compactQuestion(item.stem))
+  if (exact) return exact
+  const numbers = compact.match(/\d+/g)?.join(',')
+  if (!numbers) return null
+  return bank.find(item => {
+    if (item.matchKey.match(/\d+/g).join(',') !== numbers) return false
+    if (item.kpId === 'kp-hm' && compact.includes('秒')) return false
+    if (item.kpId === 'kp-ms' && compact.includes('时')) return false
+    return compact.includes(compactQuestion(item.matchKey))
+  }) || null
 }

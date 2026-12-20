@@ -18,7 +18,7 @@ function readState() {
       fresh.notice = '本地学习记录已重置'
       return fresh
     }
-    return parsed
+    return session.restoreState(parsed)
   } catch (error) {
     const fresh = session.createInitialState()
     fresh.notice = '本地学习记录已重置'
@@ -32,6 +32,10 @@ export const useLearningStore = defineStore('learning', {
     /** 今日任务列表。 */
     todayTasks(state) {
       return session.todayView(state).tasks
+    },
+    currentTask() {
+      return this.todayTasks.find((task) => task.status === '进行中')
+        || this.todayTasks.find((task) => task.status === '未开始')
     },
     /** 章节掌握度。 */
     chapterCards(state) {
@@ -76,18 +80,8 @@ export const useLearningStore = defineStore('learning', {
     },
     /** 用领域模块返回的新会话替换当前进度。 */
     replace(next) {
-      this.$patch({
-        attempts: next.attempts,
-        diagnostic: next.diagnostic,
-        pathNodes: next.pathNodes,
-        downgradeUsedKpIds: next.downgradeUsedKpIds,
-        forcedMasteredKpIds: next.forcedMasteredKpIds,
-        lessonProgress: next.lessonProgress,
-        wrongs: next.wrongs,
-        records: next.records,
-        tutor: next.tutor,
-        notice: next.notice == null ? '' : next.notice
-      })
+      // 对象形式的 $patch 会深合并，重置后旧的 lessonProgress 仍会残留。
+      this.$patch((state) => Object.assign(state, next))
       this.persist()
     },
     /** 清空本地进度，方便重新诊断。 */
@@ -127,11 +121,14 @@ export const useLearningStore = defineStore('learning', {
     advanceLesson(lessonId) {
       this.replace(session.advanceLesson(this.$state, lessonId))
     },
-    /** 从错题打开练习，返回节点 id。 */
-    openWrong(knowledgePointId) {
-      const opened = session.openWrongPractice(this.$state, knowledgePointId)
+    /** 课后练习与错题回练共用同一组未完成的题。 */
+    openPractice(knowledgePointId, source) {
+      const opened = session.openPractice(this.$state, knowledgePointId, source)
       this.replace(opened.state)
       return opened.nodeId
+    },
+    openWrong(knowledgePointId) {
+      return this.openPractice(knowledgePointId, '回练')
     },
     /** 练习页打开问老师。 */
     openTutor(itemId) {

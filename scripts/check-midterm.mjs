@@ -3,6 +3,7 @@ import fs from 'node:fs'
 import vm from 'node:vm'
 import { quizQuestions, createQuiz, gradeQuizAnswer, buildQuizReport } from '../src/domain/midterm-quiz.js'
 import { saveQuizWrong, readQuizWrongs } from '../src/domain/quiz-wrongs.js'
+import { readStudy, savedRound, saveAnswer, startRound, roundNames } from '../src/domain/study.js'
 
 assert.equal(quizQuestions.length, 240)
 assert.equal(new Set(quizQuestions.map(q => `${q.subject}-${q.no}`)).size, 240)
@@ -38,6 +39,10 @@ for (let i = 0; i < 200; i++) {
   assert.ok(report.suggestions.length >= 2 && report.suggestions.length <= 3)
 }
 assert.equal(patterns.size, 200)
+const focused = buildQuizReport(['位置', '加法', '加法'].map(topic => ({ subject: '数学', topic, score: 0, full: 5 })))
+assert.deepEqual(focused.mathWeak, ['加法', '位置'])
+assert.match(focused.summary, /加法.*2 道/)
+assert.match(focused.suggestions[0], /加法/)
 const apple = quizQuestions.find(q => q.subject === '数学' && q.no === 12)
 assert.equal(gradeQuizAnswer(apple, '15+3=18，一共有18个。').score, 1, '不能把18当成8或15+3当成5+3')
 assert.equal(gradeQuizAnswer(apple, '5+3=8').score, 4)
@@ -51,8 +56,12 @@ const storage = { getStorageSync: key => memory[key], setStorageSync: (key, valu
 const toasts = []
 const timers = new Map()
 let timerId = 0
-let hidePage, unmountPage
+let hidePage, unmountPage, loadPage
 const context = vm.createContext({
+  defineOptions() {},
+  onLoad: callback => { loadPage = callback },
+  readStudy: () => readStudy(storage), savedRound, startRound, roundNames, readQuizWrongs: () => readQuizWrongs(storage),
+  saveAnswer: (mode, order, records, options) => saveAnswer(mode, order, records, { ...options, storage }),
   onHide: callback => { hidePage = callback }, onBeforeUnmount: callback => { unmountPage = callback },
   setTimeout: callback => { timers.set(++timerId, callback); return timerId },
   clearTimeout: id => timers.delete(id),
@@ -60,10 +69,11 @@ const context = vm.createContext({
   createQuiz, gradeQuizAnswer, buildQuizReport, saveQuizWrong: record => saveQuizWrong(record, storage),
   uni: { showToast: toast => toasts.push(toast) }
 })
-const page = fs.readFileSync('src/pages/today/index.vue', 'utf8')
+const page = fs.readFileSync('src/pages/today/quiz.vue', 'utf8')
 vm.runInContext(page.split('<script setup>')[1].split('</script>')[0].replace(/^import .*$/gm, ''), context)
 const run = code => vm.runInContext(code, context)
 assert.equal(run('phase.value'), 'ready')
+loadPage({ mode: 'midterm' })
 run('start(); submit()')
 assert.equal(run('index.value'), 0)
 assert.equal(run('records.value.length'), 0)
@@ -92,6 +102,8 @@ for (let i = 0; i < 40; i++) {
 }
 assert.equal(run('phase.value'), 'report')
 assert.equal(run('report.value.totalScore'), 195)
+assert.equal(readStudy(storage).attempts.length, 40)
+assert.equal(savedRound(readStudy(storage), 'midterm').finished, true)
 assert.equal(readQuizWrongs(storage).length, 1)
 assert.equal(run('records.value[0].quizNo'), 1)
 assert.ok(run('records.value[0].type'))
@@ -102,6 +114,10 @@ run("start(); if (current.value.options) selected.value = current.value.answer; 
 assert.equal(run('celebrating.value'), true)
 hidePage()
 assert.equal(run('index.value'), 1)
+run('index.value = 0; records.value = []')
+loadPage({ mode: 'midterm' })
+assert.equal(run('index.value'), 1, '重进时恢复进度')
+assert.equal(run('records.value.length'), 1)
 assert.equal(timers.size, 0, '离开页面清理定时器')
 run("if (current.value.options) selected.value = current.value.answer; else draft.value = current.value.answer; submit()")
 unmountPage()

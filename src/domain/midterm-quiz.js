@@ -96,13 +96,56 @@ const tipOf = {
   连减: '连减也从左往右，减完一个再减下一个。',
   加减混合: '先看第一个符号，算完再看下一个符号。',
   看图列式: '看图先数清楚，再决定用加还是用减。',
-  比多比少: '题里说「多」就用加，说「少」就用减。',
+  比多比少: '先圈出谁多谁少，画两排圆点，比一比相差几个。',
   位置: '把书放在桌上、桌下，说出「上面」和「下面」。',
   图形: '在家里找圆、正方形、三角形，各找 1 个。',
   整时: '分针指着 12，就读时针指着几。',
   半时: '分针指着 6 就是半时，再看时针刚走过几。',
   应用题: '先写列式，再写「答：还剩几个」。',
   排队: '数一队人时，记得加上自己。'
+}
+
+// 小练和订正只提示方法，避免使用报告里含有具体示例的复习建议。
+const hints = {
+  声母: '慢慢读一遍，注意音节开头的发音和字母的方向。',
+  韵母: '把音节开头的声母遮起来，再读一读剩下的部分。',
+  拼读: '先把每个音节拼出来，再连起来读。',
+  标调: '用手比画一下，声音是平的、上扬的、先降后升的，还是下降的？',
+  看拼音写词语: '把音节连起来读，想一想这个词平时怎么用。',
+  笔画: '伸出手指写一遍，每次抬手就数一笔。',
+  笔顺: '试着在空中写一遍这个字，留意起笔的位置。',
+  选字填空: '把每个字放回句子里，读一读意思通不通。',
+  量词: '试着用不同的词数一数，哪一种说法最熟悉？',
+  词语搭配: '想一想物品的样子，再选合适的词来形容。',
+  反义词: '找一个和它意思正好相反的词。',
+  连词成句: '先找谁，再想在哪里、做什么，最后读一遍。',
+  补充句子: '想想前半句说了什么，再把选项连起来读。',
+  课文填空: '从这句的开头慢慢背，听听空格前后的读音。',
+  看图写话: '说清谁、做了什么、给了谁，最后别忘了标点。',
+  比大小: '先算出两边的数。大口对着大数，尖角对着小数。',
+  数序: '看清题目问的是前面还是后面，再在数线上走一步。',
+  单双数: '两个两个地圈，看看最后有没有单独的一个。',
+  加法: '先看看能不能凑成十，再把剩下的加上。',
+  减法: '从第一个数开始，往回数一数。',
+  连加: '先把前两个数加起来，再接着加。',
+  连减: '从左往右，减完一次，记住剩下的数再减。',
+  加减混合: '从左往右算，每算一步都看清下一个符号。',
+  看图列式: '先看两边各有多少，再想想是合起来还是拿走。',
+  比多比少: '画两排点，先对齐一样多的部分，再画多出来的部分。',
+  位置: '用手指按题目给的顺序点一点，再看问的是哪个方向。',
+  图形: '观察物体的轮廓，有没有尖角？',
+  整时: '看一看短针指着哪个数字。',
+  半时: '看短针刚走过哪个数，再想想长针走了多少圈。',
+  应用题: '先圈出原来的数量，再找出每次变化，算完记得写答语。',
+  排队: '画一个点代表自己，再画前面和后面的人。自己只数一次。',
+  图形分解: '试着画出来，注意题目是只数小块，还是连大图形也数。',
+  按规律填数: '先比一比相邻的数差多少，也可以找找重复出现的一组数。',
+  等量代换: '画出每个盒子，把每盒的数量加起来。',
+  简单推理: '把每个条件用一次，划掉不符合的选项。'
+}
+
+export function quizHint(topic) {
+  return hints[topic]
 }
 
 /** 去掉空格和标点，便于和标准答案比对。 */
@@ -226,49 +269,45 @@ export function gradeQuizAnswer(question, raw) {
   }
 }
 
-/** 错题里不重复的知识点，最多 3 条。 */
-function weakTopics(wrongs) {
-  const names = []
-  wrongs.forEach((item) => {
-    if (!names.includes(item.topic)) {
-      names.push(item.topic)
+
+/** 先看错得最多的知识点。次数相同时保持卷面顺序。 */
+function rankTopics(wrongs) {
+  const topics = new Map()
+  for (const { subject, topic } of wrongs) {
+    const key = subject + topic
+    if (!topics.has(key)) topics.set(key, { subject, topic, count: 0 })
+    topics.get(key).count++
+  }
+  return [...topics.values()].sort((a, b) => b.count - a.count)
+}
+
+/** 只根据本次实际作答给建议。短练习和期中卷使用相同的统计口径。 */
+export function buildQuizReport(records) {
+  const wrongs = records.filter(item => item.score < item.full)
+  const topics = rankTopics(wrongs)
+  const subjects = ['语文', '数学', '英语'].map(name => {
+    const rows = records.filter(item => item.subject === name)
+    return {
+      name,
+      score: rows.reduce((sum, r) => sum + r.score, 0),
+      full: rows.reduce((sum, r) => sum + r.full, 0),
+      wrongs: wrongs.filter(item => item.subject === name),
+      weak: topics.filter(t => t.subject === name).slice(0, 3).map(t => t.topic)
     }
   })
-  return names.slice(0, 3)
-}
-
-/** 40 题全部完成后的成绩报告。 */
-export function buildQuizReport(records) {
-  const chinese = records.filter((item) => item.subject === '语文')
-  const math = records.filter((item) => item.subject === '数学')
-  const chineseScore = chinese.reduce((sum, item) => sum + item.score, 0)
-  const mathScore = math.reduce((sum, item) => sum + item.score, 0)
-  const totalScore = chineseScore + mathScore
-  const chineseWrongs = chinese.filter((item) => item.score < item.full)
-  const mathWrongs = math.filter((item) => item.score < item.full)
-  const chineseWeak = weakTopics(chineseWrongs)
-  const mathWeak = weakTopics(mathWrongs)
-  const suggestions = chineseWeak.concat(mathWeak).map((topic) => tipOf[topic]).filter((tip) => tip)
+  const [chinese, math] = subjects
+  const focus = topics[0]
+  const suggestions = topics.map(t => tipOf[t.topic]).filter(Boolean)
+  const summary = focus
+    ? `这次的${focus.subject}「${focus.topic}」有 ${focus.count} 道题没拿满分。先挑一道，遮住答案再做一遍吧。`
+    : '这一组全答对了！挑一道你觉得最有意思的题，说说你是怎么想的。'
   return {
-    chineseScore,
-    mathScore,
-    totalScore,
-    chineseWrongs,
-    mathWrongs,
-    chineseWeak,
-    mathWeak,
-    summary: summaryOf(totalScore, chineseScore, mathScore),
-    suggestions: [...new Set([...suggestions, '每天读 5 个拼音，再写 5 道 20 以内加减法。', '做完一题，用自己的话把答案再说一遍。'])].slice(0, 3)
+    subjects: subjects.filter(row => row.full), wrongCount: wrongs.length,
+    totalScore: subjects.reduce((sum, row) => sum + row.score, 0),
+    chineseScore: chinese.score, mathScore: math.score,
+    chineseWrongs: chinese.wrongs, mathWrongs: math.wrongs,
+    chineseWeak: chinese.weak, mathWeak: math.weak,
+    summary,
+    suggestions: [...new Set([...suggestions, '试着把一道题讲给家人听。', '换一组题，看看还能不能独立做出来。'])].slice(0, 3)
   }
-}
-
-/** 总评。先说做到的地方，再说下一步练什么。 */
-function summaryOf(totalScore, chineseScore, mathScore) {
-  if (totalScore >= 180) {
-    return `40 道题你都做完了，一共 ${totalScore} 分。语文 ${chineseScore} 分，数学 ${mathScore} 分，大部分题目一次就做对了。继续保持读题慢一点、写完再检查的习惯。偶尔错的那几题，明天再练两遍就更稳。你今天很专心。`
-  }
-  if (totalScore >= 120) {
-    return `40 道题你都坚持做完了，一共 ${totalScore} 分。语文 ${chineseScore} 分，数学 ${mathScore} 分，会做的题目很清楚。错题不多，多半是看快了，或者少写了列式和答语。没关系，把错题再做一遍，分数就会往上走。你肯思考，这很棒。`
-  }
-  return `40 道题你都做完了，这就很不容易，一共 ${totalScore} 分。语文 ${chineseScore} 分，数学 ${mathScore} 分。做对的题说明这些知识点已经记住了。还没做对的，我们一次只练一个小点，不要着急。明天少做几题，做慢一点，你一定能更熟练。`
 }

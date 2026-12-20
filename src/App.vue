@@ -26,7 +26,10 @@ uni-button::after {
 }
 
 .sheet {
-  padding-bottom: 16px;
+  padding-bottom: 24px;
+  max-width: 880px;
+  margin: 0 auto;
+  overflow-wrap: anywhere;
 }
 
 .card {
@@ -183,6 +186,15 @@ uni-button::after {
   padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
   background: #ffffff;
   border-top: 1px solid #e7eeea;
+}
+
+@media (min-width: 760px) {
+  .bottom-bar {
+    padding-inline: max(24px, calc((100% - 720px) / 2));
+  }
+  .card { padding: 22px; }
+  .question { font-size: 21px; }
+  .option { font-size: 18px; }
 }
 
 .primary {

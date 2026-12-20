@@ -1,48 +1,28 @@
 <template>
-  <z-paging ref="paging" v-model="rows" :loading-more-enabled="false" :refresher-enabled="false" :hide-empty-view="true" @query="queryList">
+  <z-paging :auto="false" :loading-more-enabled="false" :refresher-enabled="false" :hide-empty-view="true">
     <template #top>
       <uni-nav-bar title="学习记录" :border="false" status-bar left-icon="left" background-color="#f4f7f5" color="#1c2430" @clickLeft="goBack" />
     </template>
     <view class="sheet">
-      <view v-if="rows.length" class="card">
-        <view v-for="record in rows" :key="record.id" class="record">
+      <view v-if="summary.records.length" class="card">
+        <view v-for="record in summary.records" :key="record.id" class="record">
           <view class="record__dot" />
-          <text>{{ record.text }}</text>
+          <view>{{ record.text }}<view v-if="record.at" class="muted">{{ formatDate(record.at) }}</view></view>
         </view>
       </view>
-      <yd-empet v-if="loaded && !rows.length" text="还没有学习记录" />
+      <yd-empet v-else text="完成练习或互动课后，记录会出现在这里" />
     </view>
   </z-paging>
 </template>
 
 <script setup>
-// 学习记录
-import { useLearningStore } from '@/store/learning.js'
-import { ref } from 'vue'
+import { useStudySummary } from '@/store/summary.js'
+import { goBack } from '@/pages/precision/navigation.js'
 
-const store = useLearningStore()
-const paging = ref(null)
-const rows = ref([])
-const loaded = ref(false)
-
-/** 加载学习记录。列表写入后再显示空态，失败时提示。 */
-function queryList() {
-  try {
-    Promise.resolve(paging.value.complete(store.recordRows)).then(() => {
-      loaded.value = true
-    }).catch((error) => {
-      loaded.value = true
-      uni.showToast({ title: error.message, icon: 'none' })
-    })
-  } catch (error) {
-    loaded.value = true
-    paging.value.complete(false)
-    uni.showToast({ title: error.message, icon: 'none' })
-  }
-}
-
-/** 返回上一页。 */
-function goBack() {
-  uni.navigateBack()
+const { summary } = useStudySummary()
+function formatDate(at) {
+  const d = new Date(at)
+  const time = [d.getHours(), d.getMinutes()].map(n => String(n).padStart(2, '0')).join(':')
+  return `${d.getFullYear()}年${d.getMonth() + 1}月${d.getDate()}日 ${time}`
 }
 </script>

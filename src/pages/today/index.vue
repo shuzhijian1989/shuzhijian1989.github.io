@@ -1,481 +1,222 @@
 <template>
-  <z-paging :refresher-enabled="false" :loading-more-enabled="false" :auto="false" :hide-empty-view="true">
-    <template #top>
-      <uni-nav-bar title="今日学、加油【舒琛柯】奥利给！" :border="false" status-bar background-color="#f4f7f5" color="#1c2430" />
-    </template>
-    <view v-if="phase === 'ready'" class="sheet">
-      <view class="card">
-        <text class="title">期中练习</text>
-        <text class="rule">我们一共做40道题，语文20道、数学20道。题目是从大题库里随机打乱的，提交过的题不会再出现。</text>
-        <text class="rule">题库共240题，每科120题。每题5分，总分200分。</text>
-        <text class="rule">准备好了吗？点「开始」，我们就做第 1 题。</text>
-        <button class="primary start" @click="start">开始</button>
-      </view>
+  <view class="home">
+    <view class="row welcome">
+      <view class="hello"><image src="/static/study/sun.svg" />舒琛柯，你好！</view>
+      <text class="date">{{ dateText }}</text>
     </view>
-    <view v-else-if="phase === 'quiz'" class="sheet">
-      <view v-if="lastResult" class="card" :class="lastResult.correct ? 'feedback-ok' : 'feedback-miss'">
-        <text class="feedback-line">{{ lastResult.correct ? '答对了。' : '这题还没答对。' }}{{ lastResult.comment }}</text>
-        <text v-if="!lastResult.correct" class="feedback-line">正确答案：{{ lastResult.answer }}</text>
-        <text v-if="!lastResult.correct" class="feedback-line">{{ lastResult.explain }}</text>
-        <text v-if="lastResult.note" class="feedback-line">扣分：{{ lastResult.note }}</text>
-        <text v-if="lastResult.recognizedText" class="feedback-line">手写识别：{{ lastResult.recognizedText }}</text>
-        <text class="feedback-line">这题 {{ lastResult.score }} 分</text>
-      </view>
-      <view class="card">
-        <text class="eyebrow">{{ current.subject }} 第{{ index + 1 }}题 / 共{{ quizOrder.length }}题</text>
-        <text v-if="current.picture" class="picture">{{ current.picture }}</text>
-        <text class="title question">{{ current.stem }}</text>
-        <text class="muted">{{ current.type }} · {{ current.score }}分</text>
-        <view v-if="current.options">
-          <view v-for="option in current.options" :key="option.key" class="option"
-            :class="{ 'option--on': option.key === selected }" @click="selected = option.key">
-            <text class="option__key">{{ option.key }}</text>
-            <text class="option__text">{{ option.text }}</text>
-          </view>
+    <view class="dashboard">
+      <view class="hero">
+        <image class="buddy" src="/static/images/study-buddy.webp" mode="aspectFit" />
+        <view class="hero-copy">
+          <view class="tag"><uni-icons type="star-filled" size="14" color="#138566" /> 今日推荐</view>
+          <view class="hero-title">每日小练</view>
+          <view class="hero-info">{{ dailyInfo }}</view>
+          <button class="start" @click="openQuiz('daily')">{{ dailyLabel }} <uni-icons type="arrowthinright" color="#fff" size="21" /></button>
         </view>
-        <HandwritingBoard v-else :key="index" v-model="draft" :local-enabled="supportsLocalHandwriting(current)" @change="changeHandwriting" @typing="typedAnswer" />
-        <view v-if="needsRecognitionCheck" class="card">
-          <text class="feedback-line">刚才的笔迹有点模糊，识别为：{{ draft }}</text>
-          <text class="feedback-line">请检查下方输入框，改好后点“确认提交”，也可以清空重写。</text>
-        </view>
-        <text class="ask">【请作答】{{ current.options ? '点选一个选项，再点提交。' : current.grade === 'apply' ? '写列式和答语，如：8-5=3，还剩3个。再点提交。' : current.grade === 'write' ? '写一句完整的话，再点提交。' : '写出答案，再点提交。' }}</text>
       </view>
-    </view>
-    <view v-else class="sheet">
-      <view v-if="lastResult" class="card" :class="lastResult.correct ? 'feedback-ok' : 'feedback-miss'">
-        <text class="feedback-line">{{ lastResult.correct ? '答对了。' : '这题还没答对。' }}{{ lastResult.comment }}</text>
-        <text v-if="!lastResult.correct" class="feedback-line">正确答案：{{ lastResult.answer }}</text>
-        <text v-if="!lastResult.correct" class="feedback-line">{{ lastResult.explain }}</text>
-        <text v-if="lastResult.note" class="feedback-line">扣分：{{ lastResult.note }}</text>
-        <text v-if="lastResult.recognizedText" class="feedback-line">手写识别：{{ lastResult.recognizedText }}</text>
-        <text class="feedback-line">这题 {{ lastResult.score }} 分</text>
-      </view>
-      <view class="card">
-        <text class="title">成绩报告</text>
-        <text class="score-line">【总分】语文{{ report.chineseScore }}分 + 数学{{ report.mathScore }}分 = {{ report.totalScore
-        }}分 /
-          200分</text>
-        <text class="block-name">【语文】得分 {{ report.chineseScore }} / 100</text>
-        <view v-if="report.chineseWrongs.length">
-          <view v-for="item in report.chineseWrongs" :key="'cn-' + item.no" class="wrong">
-            <text class="wrong-line">第{{ item.quizNo }}题 · {{ item.type }} · {{ item.stem }}</text>
-            <text class="wrong-line">你的答案：{{ item.input }}</text>
-            <text class="wrong-line">正确答案：{{ item.answer }}</text>
-            <text class="wrong-line">{{ item.reason }}</text>
-          </view>
-        </view>
-        <text v-else class="muted wrong-line">这次语文没有错题。</text>
-        <text class="wrong-line">薄弱：{{ chineseWeakText }}</text>
-        <text class="block-name">【数学】得分 {{ report.mathScore }} / 100</text>
-        <view v-if="report.mathWrongs.length">
-          <view v-for="item in report.mathWrongs" :key="'ma-' + item.no" class="wrong">
-            <text class="wrong-line">第{{ item.quizNo }}题 · {{ item.type }} · {{ item.stem }}</text>
-            <text class="wrong-line">你的答案：{{ item.input }}</text>
-            <text class="wrong-line">正确答案：{{ item.answer }}</text>
-            <text class="wrong-line">{{ item.reason }}</text>
-          </view>
-        </view>
-        <text v-else class="muted wrong-line">这次数学没有错题。</text>
-        <text class="wrong-line">薄弱：{{ mathWeakText }}</text>
-        <text class="block-name">【总体评价】</text>
-        <text class="summary">{{ report.summary }}</text>
-        <text class="block-name">【下一步建议】</text>
-        <text v-for="(tip, index) in report.suggestions" :key="index" class="wrong-line">{{ tip }}</text>
-      </view>
-    </view>
-    <template #bottom>
-      <view v-if="phase === 'quiz'" class="bottom-bar">
-        <button class="primary" :loading="submitting" :disabled="submitting || celebrating" @click="submit()">{{ needsRecognitionCheck ? '确认提交' : '提交' }}</button>
-      </view>
-    </template>
 
-  </z-paging>
-  <view v-if="celebrating" class="fireworks-mask" role="status" aria-live="polite" @touchmove.stop.prevent @click.stop>
-    <view v-for="(burst, burstIndex) in fireworks" :key="burstIndex" class="fireworks-burst"
-      :style="{ left: burst.left, top: burst.top, '--burst-delay': burst.delay, '--burst-color': burst.color }">
-      <view v-for="ray in 16" :key="ray" class="fireworks-ray" :style="{ transform: `rotate(${ray * 22.5}deg)` }">
-        <view class="fireworks-spark" />
+      <view class="panel week-panel">
+        <week-progress :summary="summary" link />
       </view>
-    </view>
-    <view class="fireworks-message">
-      <text class="fireworks-title">答对啦！</text>
-      <text class="fireworks-praise">{{ lastResult.comment }}</text>
-      <text class="fireworks-next">{{ index === quizOrder.length - 1 ? '马上看看成绩吧' : '马上进入下一题' }}</text>
+
+      <view class="panel plan">
+        <view class="row">
+          <text class="title">学习计划</text>
+          <button class="more" @click="open('/pages/mine/records')">学习记录 <uni-icons type="right" color="#1f6f5b" size="14" /></button>
+        </view>
+        <view v-for="entry in plan" :key="entry.key" class="task" @click="entry.action()">
+          <view class="task-mark" :class="entry.key"><image :src="asset(entry.key)" mode="aspectFit" /></view>
+          <view class="task-content">
+            <view class="task-name">{{ entry.name }}</view>
+            <view class="description">{{ entry.description }}</view>
+          </view>
+          <button class="task-btn">{{ entry.label }}</button>
+        </view>
+      </view>
+
+      <view class="panel toolbox">
+        <text class="title">学习工具</text>
+        <button class="picture-link" @click="open('/pages/english/index')">
+          <image src="/static/english/cat.webp" mode="aspectFit" />
+          <view class="picture-label">
+            <view>看图学英语</view>
+            <view class="picture-note">认字母 · 猜单词 · 学短语</view>
+          </view>
+          <view class="play"><uni-icons type="right" size="16" color="#965021" /></view>
+        </button>
+        <view class="tools">
+          <button v-for="tool in tools" :key="tool.key" class="tool" :class="tool.key" @click="open(tool.url)">
+            <image :src="asset(tool.key)" mode="aspectFit" />
+            <text>{{ tool.name }}</text>
+          </button>
+        </view>
+      </view>
     </view>
   </view>
-
 </template>
 
 <script setup>
-// 期中逐题练习和评分
-import { buildQuizReport, gradeQuizAnswer, createQuiz } from '@/domain/midterm-quiz.js'
-import { computed, ref, watch, onBeforeUnmount } from 'vue'
-import { onHide } from '@dcloudio/uni-app'
-import HandwritingBoard from '@/components/handwriting-board/handwriting-board.vue'
-import { saveQuizWrong } from '@/domain/quiz-wrongs.js'
-import { recognizeHandwriting, supportsLocalHandwriting } from '@/domain/handwriting.js'
+import { computed } from 'vue'
+import { dailyTotal, dayStart } from '@/domain/study.js'
+import { useStudySummary } from '@/store/summary.js'
+import { openTask } from '@/pages/precision/navigation.js'
 
-const encouragements = [
-  '没关系，下一题慢慢看。',
-  '这题没对，我们继续做。',
-  '做错也没关系，你还在学。',
-  '差一点点，下一题可以更仔细。',
-  '不怕错，做完就很棒。'
+const { summary, daily, midterm, store, now } = useStudySummary()
+const tools = [
+  { key: 'lesson', name: '互动课', url: '/pages/lesson/index' },
+  { key: 'teacher', name: '问老师', url: '/pages/tutor/index' },
+  { key: 'paper', name: '期中试卷', url: '/pages/mine/paper' },
+  { key: 'report', name: '掌握度', url: '/pages/mine/report' }
 ]
-
-const phase = ref('ready')
-const index = ref(0)
-const draft = ref('')
-const handwriting = ref([])
-const needsRecognitionCheck = ref(false)
-const recognizedDraft = ref(false)
-watch(index, () => { handwriting.value = []; needsRecognitionCheck.value = false; recognizedDraft.value = false })
-const selected = ref('')
-const submitting = ref(false)
-const lastResult = ref(null)
-const records = ref([])
-const quizOrder = ref([])
-const celebrating = ref(false)
-let celebrationTimer = null
-const fireworks = [
-  { left: '25%', top: '32%', delay: '0s', color: '#ffd166' },
-  { left: '78%', top: '28%', delay: '0.35s', color: '#83e8dc' },
-  { left: '52%', top: '62%', delay: '0.7s', color: '#ffa8d6' }
-]
-
-function clearCelebration() {
-  if (celebrationTimer !== null) clearTimeout(celebrationTimer)
-  celebrationTimer = null
-  celebrating.value = false
-}
-
-/** 定时结束和离开页面都可能触发，只进入下一题一次。 */
-function finishCelebration() {
-  if (!celebrating.value) return
-  clearCelebration()
-  goNext()
-}
-
-function celebrate() {
-  celebrating.value = true
-  celebrationTimer = setTimeout(finishCelebration, 2400)
-}
-
-onHide(finishCelebration)
-onBeforeUnmount(clearCelebration)
-
-/** 当前这一题。顺序在开始时打乱，提交过的题只占一个位置。 */
-const current = computed(() => quizOrder.value[index.value])
-
-/** 全部题目批完后的成绩。 */
-const report = computed(() => buildQuizReport(records.value))
-
-/** 语文薄弱点。没有错题时用这一句。 */
-const chineseWeakText = computed(() => {
-  if (!report.value.chineseWeak.length) {
-    return '这次没有明显薄弱点'
-  }
-  return report.value.chineseWeak.join('、')
+const dateText = computed(() => {
+  const d = new Date(now.value)
+  return `${d.getMonth() + 1}月${d.getDate()}日  星期${'日一二三四五六'[d.getDay()]}`
+})
+const dailyDone = computed(() => daily.value?.finished && dayStart(daily.value.at) === dayStart(now.value))
+const dailyLabel = computed(() => dailyDone.value ? '查看成绩' : daily.value && !daily.value.finished ? '继续练习' : '开始练习')
+const dailyInfo = computed(() => {
+  if (dailyDone.value) return `已完成 ${daily.value.order.length} 题 · 答对 ${daily.value.records.filter(r => r.result.correct).length} 题`
+  if (daily.value && !daily.value.finished) return `已答 ${daily.value.records.length} / ${daily.value.order.length} 题 · 接着练吧`
+  return `语文、数学、英语 · ${dailyTotal} 题`
 })
 
-/** 数学薄弱点。没有错题时用这一句。 */
-const mathWeakText = computed(() => {
-  if (!report.value.mathWeak.length) {
-    return '这次没有明显薄弱点'
-  }
-  return report.value.mathWeak.join('、')
+const plan = computed(() => {
+  const task = store.currentTask
+  const diagnostic = store.diagnostic
+  const count = summary.value.wrongs.pending
+  const exam = midterm.value
+  return [
+    {
+      key: 'book', name: '同步题库',
+      description: '一年级上 · 语文、数学、英语',
+      label: '选考点', action: () => open('/pages/mine/textbook')
+    },
+    {
+      key: 'precision', name: '数学精准学',
+      description: !diagnostic ? '时间与周长 · 先测再学' : !diagnostic.finished
+        ? `已答 ${diagnostic.answers.length} 题 · 继续诊断` : task ? task.title : '学习计划已完成',
+      label: !diagnostic ? '去诊断' : !task ? '看结果' : '继续学',
+      action: () => !diagnostic ? open('/pages/precision/index') : task ? openTask(task) : open('/pages/precision/result')
+    },
+    {
+      key: 'exam', name: '期中练习',
+      description: !exam ? '一年级语文、数学各 20 题' : exam.finished
+        ? `上次得分 ${exam.records.reduce((sum, r) => sum + r.score, 0)} / 200` : `已答 ${exam.records.length} / 40 题`,
+      label: exam ? exam.finished ? '看成绩' : '继续练' : '去练习',
+      action: () => openQuiz('midterm')
+    },
+    {
+      key: 'review', name: '错题订正',
+      description: count ? `${count} 道待订正 · 回顾易错点` : summary.value.wrongs.total ? '已全部订正，试试同类题' : '做错的题会自动收录',
+      label: count ? '去订正' : '错题库',
+      action: () => uni.switchTab({ url: '/pages/mine/wrongs' })
+    }
+  ]
 })
 
-/** 答错时抽一句鼓励语。 */
-function randomEncouragement() {
-  const index = Math.floor(Math.random() * encouragements.length)
-  return encouragements[index]
+function asset(key) {
+  return `/static/study/${key}.svg`
 }
-
-/** 提交后进入下一题；第40题提交后显示成绩报告。 */
-function goNext() {
-  if (index.value >= quizOrder.value.length - 1) {
-    phase.value = 'report'
-    return
-  }
-  index.value += 1
+function open(url) {
+  uni.navigateTo({ url })
 }
-
-/** 从准备页进入第 1 题。 */
-function start() {
-  clearCelebration()
-  handwriting.value = []
-  needsRecognitionCheck.value = false
-  recognizedDraft.value = false
-  quizOrder.value = createQuiz()
-  phase.value = 'quiz'
-  index.value = 0
-  draft.value = ''
-  selected.value = ''
-  lastResult.value = null
-  records.value = []
-}
-
-/** 选择题用选项，其余题用输入框。 */
-function answerText() {
-  if (current.value.options) {
-    return selected.value
-  }
-  return draft.value
-}
-
-/** 笔迹更改后，先前识别的文字作废，防止清空或重写后提交旧答案。 */
-function changeHandwriting(strokes) {
-  handwriting.value = strokes
-  if (recognizedDraft.value) draft.value = ''
-  recognizedDraft.value = false
-  needsRecognitionCheck.value = false
-}
-
-function typedAnswer() {
-  recognizedDraft.value = false
-  needsRecognitionCheck.value = false
-}
-
-/** 提交当前答案。先识别笔迹，再用同一套文字评分规则计分。 */
-function submit() {
-  if (submitting.value || celebrating.value || phase.value !== 'quiz') return
-  submitting.value = true
-  try {
-    let input = answerText()
-    const handwritten = !current.value.options && !input.trim() && handwriting.value.length > 0
-    if (handwritten) {
-      if (!supportsLocalHandwriting(current.value)) throw new Error('这类题请在下方输入答案，可用手机输入法手写')
-      const recognition = recognizeHandwriting(handwriting.value)
-      draft.value = recognition.text
-      recognizedDraft.value = true
-      if (recognition.uncertain) {
-        needsRecognitionCheck.value = true
-        return
-      }
-      input = recognition.text
-    }
-    const result = gradeQuizAnswer(current.value, input)
-    if (recognizedDraft.value) result.recognizedText = input
-    const reason = result.note || result.explain
-    const record = {
-      subject: current.value.subject,
-      no: current.value.no,
-      quizNo: index.value + 1,
-      type: current.value.type,
-      stem: current.value.stem,
-      topic: current.value.topic,
-      input,
-      handwriting: handwriting.value.map(stroke => stroke.map(point => ({ ...point }))),
-      answer: result.answer,
-      score: result.score,
-      full: current.value.score,
-      reason,
-      result
-    }
-    saveQuizWrong(record)
-    records.value.push(record)
-    if (!result.correct) {
-      result.comment = randomEncouragement()
-    }
-    lastResult.value = result
-    needsRecognitionCheck.value = false
-    recognizedDraft.value = false
-    handwriting.value = []
-    draft.value = ''
-    selected.value = ''
-    if (result.correct) celebrate()
-    else goNext()
-  } catch (error) {
-    uni.showToast({ title: error.message, icon: 'none' })
-  } finally {
-    submitting.value = false
-  }
+function openQuiz(mode) {
+  const fresh = mode === 'daily' && daily.value?.finished && !dailyDone.value
+  open(`/pages/today/quiz?mode=${mode}${fresh ? '&fresh=1' : ''}`)
 }
 </script>
 
-<style>
-.fireworks-mask {
-  position: fixed;
-  inset: 0;
-  z-index: 20000;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  overflow: hidden;
-  background: radial-gradient(ellipse at center, rgba(23, 57, 73, .94), rgba(8, 19, 39, .97));
-  touch-action: none;
+<style scoped>
+.home { max-width: 1100px; margin: auto; padding: calc(24px + var(--status-bar-height)) 28px 28px; }
+.welcome { padding: 4px 0 22px; }
+.hello, .start, .more, .tag, .task, .task-mark, .tool { display: flex; align-items: center; }
+.hello { gap: 10px; font-size: 24px; font-weight: 700; color: #1b3935; }
+.hello image { width: 34px; height: 34px; }
+.date { font-size: 15px; color: #607671; white-space: pre; }
+.dashboard { display: grid; grid-template-columns: minmax(0, 1.85fr) minmax(310px, 1fr); gap: 20px; }
+.panel { padding: 22px 24px; background: white; border: 1px solid #e7efec; border-radius: 22px; box-shadow: 0 5px 16px rgba(36, 75, 57, .035); }
+.hero {
+  position: relative; overflow: hidden; border-radius: 24px;
+  background: radial-gradient(ellipse 60% 140% at 13% 10%, #e0faea 5%, transparent 100%),
+    linear-gradient(112deg, #c2f5dd, #8de0ce 95%);
 }
-.fireworks-burst { position: absolute; width: 0; height: 0; color: var(--burst-color); }
-.fireworks-ray { position: absolute; width: 0; height: 0; }
-.fireworks-spark {
-  position: absolute;
-  left: -3px;
-  top: -6px;
-  width: 6px;
-  height: 12px;
-  border-radius: 50%;
-  background: currentColor;
-  box-shadow: 0 0 10px currentColor, 0 16px 3px currentColor;
-  opacity: 0;
-  animation: fireworks-bloom 1.5s ease-out var(--burst-delay) both;
+.hero::before, .hero::after { position: absolute; content: ''; width: 88%; height: 56%; bottom: -36%; background: rgba(255,255,255,.24); border-radius: 50%; transform: rotate(-11deg); right: -19%; }
+.hero::after { height: 85%; bottom: -70%; left: -30%; transform: rotate(9deg); }
+.hero-copy { position: relative; z-index: 1; width: 57%; padding: 29px 0 28px 36px; box-sizing: border-box; }
+.tag { background: rgba(255,255,255,.7); width: max-content; padding: 4px 11px; color: #12725a; border-radius: 20px; font-size: 13px; font-weight: 600; gap: 4px; }
+.hero-title { font-size: 38px; color: #123f39; line-height: 1.35; margin: 12px 0 4px; font-weight: 800; letter-spacing: 1px; }
+.hero-info { font-size: 16px; color: #33665a; line-height: 1.6; }
+.buddy { position: absolute; z-index: 1; width: 51%; height: 91%; right: -1%; top: 4%; }
+.start { background: #107760; color: #fff; margin: 24px 0 0; width: fit-content; height: 48px; font-weight: 600; gap: 18px; border-radius: 16px; padding: 0 22px; box-shadow: 0 6px 12px #1b85682e; }
+.plan { padding-bottom: 8px; }
+.more { margin: 0; gap: 2px; padding: 0; background: transparent; line-height: 28px; color: #1f6f5b; font-size: 14px; }
+.task { gap: 14px; min-height: 74px; cursor: pointer; }
+.task + .task { border-top: 1px solid #edf2f0; }
+.task-mark { justify-content: center; width: 54px; height: 54px; border-radius: 17px; flex-shrink: 0; }
+.task-mark image { width: 36px; height: 36px; }
+.precision, .lesson { background: #e9f9f2; }
+.exam, .report { background: #edf5ff; }
+.review, .paper { background: #fff5e5; }
+.teacher, .book { background: #f3f0ff; }
+.task-content { flex: 1; }
+.task-name { font-size: 17px; font-weight: 600; }
+.description { font-size: 14px; color: #637673; margin-top: 3px; }
+.task-btn { margin: 0; line-height: 38px; font-size: 15px; font-weight: 600; color: #126f59; background: #e7f6f0; padding: 0 18px; border-radius: 14px; }
+.toolbox { display: flex; flex-direction: column; gap: 16px; }
+.picture-link { display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 12px; background: linear-gradient(105deg, #fff3d2, #ffe5bd); border-radius: 16px; text-align: left; }
+.picture-link image { width: 54px; height: 58px; mix-blend-mode: multiply; }
+.picture-label { flex: 1; font-weight: 700; font-size: 17px; color: #613719; line-height: 1.5; }
+.picture-note { font-size: 13px; color: #83511c; font-weight: 400; }
+.play { width: 29px; height: 29px; background: #ffffffb8; border-radius: 50%; display: grid; place-items: center; }
+.tools { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; flex: 1; }
+.tool { flex-direction: column; gap: 7px; justify-content: center; border-radius: 16px; margin: 0; padding: 10px 0; color: #233c39; font-size: 16px; font-weight: 600; line-height: 1.5; }
+.tool image { width: 43px; height: 43px; }
+@media (hover:hover) {
+  .tool:hover, .task:hover .task-btn, .start:hover { filter: brightness(.96); }
 }
-.fireworks-message { position: relative; z-index: 1; padding: 24px; text-align: center; color: #fff; }
-.fireworks-title { display: block; font-size: 42px; font-weight: 700; color: #ffe59b; }
-.fireworks-praise { display: block; margin-top: 16px; font-size: 20px; line-height: 1.6; }
-.fireworks-next { display: block; margin-top: 14px; font-size: 14px; color: #d9e9f5; }
-@keyframes fireworks-bloom {
-  0% { opacity: 0; transform: translateY(0) scale(.3); }
-  12% { opacity: 1; }
-  65% { opacity: 1; }
-  100% { opacity: 0; transform: translateY(-145px) scale(.3); }
+@media (max-width: 950px) {
+  .home { padding-inline: 18px; }
+  .dashboard { gap: 14px; }
+  .hero-copy { padding-left: 22px; }
+  .panel { padding: 18px; }
+  .plan { padding-bottom: 4px; }
+  .hero-title { font-size: 32px; }
+  .hero-info { font-size: 14px; }
+  .task { gap: 10px; }
 }
-@media (prefers-reduced-motion: reduce) {
-  .fireworks-spark { animation: none; opacity: .7; transform: translateY(-90px); box-shadow: none; }
+@media (max-width: 760px) {
+  .home { max-width: 560px; padding: calc(16px + var(--status-bar-height)) 14px 20px; }
+  .welcome { padding-bottom: 16px; gap: 6px; }
+  .hello { gap: 6px; font-size: 19px; }
+  .hello image { width: 26px; height: 26px; }
+  .date, .description { font-size: 13px; }
+  .dashboard { display: flex; flex-direction: column; gap: 12px; }
+  .hero { border-radius: 20px; }
+  .hero-copy { padding: 18px 0 18px 18px; width: 55%; }
+  .hero-title { font-size: 27px; margin: 6px 0 2px; }
+  .hero-info { font-size: 13px; }
+  .tag { font-size: 12px; padding: 2px 8px; }
+  .buddy { width: 53%; right: -4%; }
+  .start { height: 42px; margin-top: 14px; gap: 10px; padding: 0 16px; font-size: 15px; border-radius: 14px; }
+  .panel { padding: 16px; border-radius: 18px; }
+  .plan { padding-bottom: 4px; order: 2; }
+  .week-panel { order: 3; }
+  .toolbox { order: 1; padding: 10px; gap: 10px; }
+  .toolbox .title { display: none; }
+  .tools { grid-template-columns: repeat(4,1fr); gap: 0; }
+  .tool { font-size: 14px; padding: 2px 0; gap: 5px; background: transparent; }
+  .tool image { width: 37px; height: 37px; }
+  .task { min-height: 78px; }
+  .task-mark { width: 42px; height: 42px; border-radius: 13px; }
+  .task-mark image { width: 30px; height: 30px; }
+  .task-name { font-size: 16px; }
+  .task-btn { padding: 0 12px; font-size: 14px; }
 }
-:deep(.zp-paging-container) {
-  /* background-image: url('../../static/images/1.jpg');*/
-  background-size: cover;
-  background-position: center;
-  background-repeat: no-repeat;
-}
-
-.rule {
-  display: block;
-  margin-top: 12px;
-  font-size: 16px;
-  line-height: 1.6;
-}
-
-.start {
-  margin-top: 16px;
-}
-
-.picture {
-  display: block;
-  margin-top: 10px;
-  color: #667085;
-  font-size: 15px;
-  line-height: 1.5;
-}
-
-.ask {
-  display: block;
-  margin-top: 12px;
-  color: #667085;
-  font-size: 14px;
-}
-
-.answer-input,
-.answer-box {
-  margin-top: 12px;
-  padding: 10px 12px;
-  background: #f4f7f5;
-  border-radius: 12px;
-  font-size: 16px;
-}
-
-.answer-input {
-  height: 44px;
-}
-
-.answer-box {
-  width: 100%;
-  height: 96px;
-  box-sizing: border-box;
-}
-
-.feedback-ok {
-  background: #f3faf7;
-  border-color: #cfe3db;
-}
-
-.feedback-miss {
-  background: #fbf6ee;
-  border-color: #f3e6d4;
-  color: red
-}
-
-.bridge,
-.feedback-line,
-.score-line,
-.block-name,
-.wrong-line,
-.summary {
-  display: block;
-  line-height: 1.6;
-}
-
-.ghost {
-  margin: 10px 0;
-}
-
-.bridge {
-  margin-bottom: 8px;
-  font-weight: 600;
-}
-
-.feedback-line+.feedback-line,
-.score-line,
-.block-name,
-.wrong-line,
-.summary {
-  margin-top: 6px;
-}
-
-.block-name {
-  margin-top: 14px;
-  font-weight: 600;
-}
-
-.wrong {
-  margin-top: 10px;
-}
-
-.score-line {
-  margin-top: 12px;
-  font-size: 16px;
-}
-
-.video-mask {
-  position: fixed;
-  left: 0;
-  right: 0;
-  top: 0;
-  bottom: 0;
-  z-index: 10000;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 24px 16px;
-  background: rgba(28, 36, 48, 0.72);
-  box-sizing: border-box;
-}
-
-.video-dialog {
-  width: 100%;
-  padding: 16px;
-  background: #ffffff;
-  border-radius: 16px;
-  box-sizing: border-box;
-}
-
-.video-title {
-  display: block;
-  margin-bottom: 12px;
-  font-size: 17px;
-  font-weight: 600;
-  text-align: center;
-}
-
-.reward-video {
-  width: 100%;
-  height: 220px;
-  border-radius: 12px;
-  background: #1c2430;
-}
-
-.video-close {
-  margin-top: 12px;
+@media (max-width: 360px) {
+  .hello { font-size: 17px; }
+  .date, .hero-info { font-size: 12px; }
+  .hero-copy { width: 57%; }
+  .task { gap: 7px; }
+  .task-btn { padding: 0 8px; }
 }
 </style>
