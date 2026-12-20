@@ -5,7 +5,7 @@
     </template>
     <view class="sheet">
       <view class="card profile">
-        <image class="buddy" src="/static/images/study-buddy.webp" mode="aspectFit" />
+        <image class="buddy" :src="portrait(growth(robotState(study.robot).energy).pose)" mode="aspectFit" @click="openRobot" />
         <view>
           <view class="title">舒琛柯</view>
           <text class="muted">一年级上册 · 语文、数学、英语</text>
@@ -27,6 +27,7 @@
 <script setup>
 // 我的入口。家长页只读，没有管控。
 const entries = [
+  { title: '机器人小屋 · 闯关与喂养', icon: 'star-filled', url: '/pages/robot/index' },
   { title: '家长学情', icon: 'staff', url: '/pages/mine/parent' },
   { title: '学习记录', icon: 'calendar', url: '/pages/mine/records' },
   { title: '错题库', icon: 'compose', url: '/pages/mine/wrongs' },
@@ -39,8 +40,10 @@ const entries = [
 import { useStudySummary } from '@/store/summary.js'
 import { clearStudy } from '@/domain/study.js'
 import { clearQuizWrongs } from '@/domain/quiz-wrongs.js'
+import { growth, portrait, robotState } from '@/domain/robot.js'
+import { openRobot } from '@/pages/precision/navigation.js'
 
-const { store, summary, refresh } = useStudySummary()
+const { store, summary, refresh, study } = useStudySummary()
 
 /** 打开二级页。 */
 function openEntry(item) {
@@ -55,7 +58,7 @@ function openEntry(item) {
 function reset() {
   uni.showModal({
     title: '清空本地学习记录？',
-    content: '本机的作答、错题、学习进度和问老师对话将全部删除，无法恢复。',
+    content: '本机的作答、错题、学习进度、机器人养成与星星、问老师对话将全部删除，无法恢复。',
     confirmText: '清空',
     confirmColor: '#b34132',
     success: ({ confirm }) => {

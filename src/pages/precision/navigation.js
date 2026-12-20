@@ -12,6 +12,14 @@ export function goBack() {
   else uni.switchTab({ url: '/pages/today/index' })
 }
 
+/** 从小屋出发做练习后，优先返回原来的小屋，避免重复叠加页面。 */
+export function openRobot() {
+  const pages = getCurrentPages()
+  const index = pages.findIndex(page => page.route === 'pages/robot/index')
+  if (index >= 0) uni.navigateBack({ delta: pages.length - index - 1 })
+  else uni.navigateTo({ url: '/pages/robot/index' })
+}
+
 /** 路径入口仍在栈里时直接返回，避免重复打开结果页。 */
 export function showResult() {
   const pages = getCurrentPages()

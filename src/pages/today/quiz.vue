@@ -16,7 +16,10 @@
       </view>
     </view>
     <view v-else class="sheet">
-      <view v-if="lastResult && (phase === 'quiz' || mode === 'retry')" class="card feedback-card" :class="lastResult.correct ? 'feedback-ok' : 'feedback-miss'">
+      <view v-if="previousWrong && isCorrected(previousWrong)" class="card feedback-card feedback-ok">
+        上一题已订正，继续做第 {{ index + 1 }} 题吧！
+      </view>
+      <view v-else-if="lastResult && (phase === 'quiz' || mode === 'retry')" class="card feedback-card" :class="lastResult.correct ? 'feedback-ok' : 'feedback-miss'">
         <view class="row">
           <text>{{ phase === 'quiz' ? '上一题' : '本题' }} · {{ lastResult.correct ? '答对啦' : '再看看解法' }}</text>
           <text>{{ lastResult.score }} / 5 分</text>
@@ -28,8 +31,10 @@
           <view v-if="lastResult.note">{{ lastResult.note }}</view>
         </template>
         <view v-if="lastResult.recognizedText">手写识别　{{ lastResult.recognizedText }}</view>
+        <button v-if="previousWrong" class="ghost retry-button" @click="retryDaily(previousWrong)">返回上一题重做</button>
       </view>
       <view v-if="phase === 'quiz'" class="card">
+        <view v-if="fromDaily" class="muted retry-note">订正后会更新错题库，每日小练保留第一次的得分。</view>
         <view class="row">
           <text class="status is-doing">{{ current.subject }} · {{ current.type }}</text>
           <text class="muted">第 {{ index + 1 }} / {{ quizOrder.length }} 题</text>
@@ -59,6 +64,10 @@
           <view class="score">{{ report.totalScore }} <text class="muted">/ {{ quizOrder.length * 5 }} 分</text></view>
           <view>共 {{ quizOrder.length }} 题，答对 {{ quizOrder.length - wrongCount }} 题</view>
           <view v-if="mode !== 'retry'" class="summary">{{ report.summary }}</view>
+          <button v-if="mode === 'daily'" class="robot-link" @click="openRobot">
+            <image src="/static/robot/star.svg" />{{ earned ? '本组获得 ' + earned + ' 颗星 · 去喂小芽' : '去机器人小屋喂小芽' }}
+            <uni-icons type="right" color="#83511c" size="15" />
+          </button>
           <view v-if="mode === 'curriculum'" class="actions next">
             <button class="ghost" @click="goBack">返回题库</button>
             <button v-if="wrongCount" class="primary" @click="openWrongs">查看错题</button>
@@ -68,9 +77,9 @@
             <button class="ghost" @click="start">再练一组</button>
           </view>
           <view v-else class="actions next">
-            <button class="ghost" @click="goBack">返回</button>
+            <button class="ghost" @click="goBack">{{ fromDaily ? '返回每日小练' : '返回' }}</button>
             <button v-if="wrongCount" class="primary" @click="start">再练一次</button>
-            <button v-else-if="canSimilar" class="primary" @click="practiceSimilar">举一反三</button>
+            <button v-else-if="!fromDaily && canSimilar" class="primary" @click="practiceSimilar">举一反三</button>
           </view>
         </view>
         <template v-if="mode !== 'retry'">
@@ -86,6 +95,10 @@
               <view class="muted">你的答案　{{ item.input }}</view>
               <view>参考答案　{{ item.answer }}</view>
               <view class="muted">{{ item.reason }}</view>
+              <template v-if="mode === 'daily'">
+                <text v-if="isCorrected(item)" class="status is-done">已订正</text>
+                <button v-else class="ghost retry-button" @click="retryDaily(item)">重做第 {{ item.quizNo }} 题</button>
+              </template>
             </view>
             <template v-if="mode === 'curriculum'">
               <view v-for="item in correctPoints" :key="item.no" class="wrong">
@@ -128,11 +141,11 @@
 defineOptions({ inheritAttrs: false })
 import { buildQuizReport, gradeQuizAnswer, quizQuestions, quizHint } from '@/domain/midterm-quiz.js'
 import { computed, ref, watch, onBeforeUnmount } from 'vue'
-import { onLoad, onHide } from '@dcloudio/uni-app'
+import { onLoad, onHide, onShow } from '@dcloudio/uni-app'
 import HandwritingBoard from '@/components/handwriting-board/handwriting-board.vue'
 import { saveQuizWrong, readQuizWrongs, isSimilarQuizQuestion } from '@/domain/quiz-wrongs.js'
-import { readStudy, savedRound, roundNames, startRound, saveAnswer } from '@/domain/study.js'
-import { goBack } from '@/pages/precision/navigation.js'
+import { readStudy, savedRound, roundNames, startRound, saveAnswer, questionId } from '@/domain/study.js'
+import { goBack, openRobot } from '@/pages/precision/navigation.js'
 import { recognizeHandwriting, supportsLocalHandwriting } from '@/domain/handwriting.js'
 
 const paging = ref(null)
@@ -150,6 +163,7 @@ watch(index, () => { handwriting.value = []; needsRecognitionCheck.value = false
 const selected = ref('')
 const submitting = ref(false)
 const lastResult = ref(null)
+const earned = ref(0)
 const records = ref([])
 const quizOrder = ref([])
 const celebrating = ref(false)
@@ -192,6 +206,31 @@ const canSimilar = computed(() => mode.value === 'retry' && quizQuestions.some(q
 const wrongCount = computed(() => report.value.wrongCount)
 const correctPoints = computed(() => records.value.filter(r => r.result.correct && r.pointId))
 
+// 订正另开单题页，保留当前题的画板、输入和首答记录。返回时只更新已订正标识。
+const fromDaily = ref(false)
+const correctedIds = ref(new Set())
+const previousWrong = computed(() => mode.value === 'daily' && phase.value === 'quiz' && !lastResult.value?.correct
+  ? records.value.at(-1) : null)
+
+function isCorrected(record) {
+  return correctedIds.value.has(questionId(record))
+}
+
+function retryDaily(record) {
+  if (mode.value !== 'daily' || !record || record.score >= record.full || isCorrected(record)) return
+  uni.navigateTo({ url: `/pages/today/quiz?mode=retry&id=${encodeURIComponent(questionId(record))}&from=daily` })
+}
+
+onShow(() => {
+  if (mode.value !== 'daily' || !records.value.length) return
+  try {
+    const corrected = new Set(readQuizWrongs().filter(item => item.corrected).map(item => item.id))
+    correctedIds.value = new Set(records.value.map(questionId).filter(id => corrected.has(id)))
+  } catch {
+    uni.showToast({ title: '暂时无法读取订正记录', icon: 'none' })
+  }
+})
+
 function openWrongs() {
   uni.switchTab({ url: '/pages/mine/wrongs' })
 }
@@ -203,6 +242,7 @@ function practiceSimilar() {
 
 onLoad(query => {
   mode.value = Object.keys(roundNames).includes(query.mode) ? query.mode : 'midterm'
+  fromDaily.value = mode.value === 'retry' && query.from === 'daily'
   try {
     sourceId.value = decodeURIComponent(query.id || '')
   } catch {
@@ -216,6 +256,7 @@ onLoad(query => {
     index.value = Math.min(round.records.length, round.order.length - 1)
     phase.value = round.finished ? 'report' : 'quiz'
     lastResult.value = round.records.at(-1)?.result || null
+    earned.value = round.starsEarned || 0
   } else if (mode.value !== 'midterm') start()
 })
 
@@ -249,7 +290,9 @@ function start() {
   draft.value = ''
   selected.value = ''
   lastResult.value = null
+  earned.value = 0
   records.value = []
+  correctedIds.value.clear()
 }
 
 /** 选择题用选项，其余题用输入框。 */
@@ -312,7 +355,7 @@ function submit() {
     }
     records.value.push(record)
     try {
-      saveAnswer(mode.value, quizOrder.value, records.value, { scopeId: sourceId.value })
+      earned.value = saveAnswer(mode.value, quizOrder.value, records.value, { scopeId: sourceId.value })
       saveQuizWrong(record)
     } catch {
       uni.showToast({ title: '本机存储不足或异常，本题未完整保存', icon: 'none' })
@@ -375,6 +418,8 @@ function submit() {
 
 .sheet { max-width: 760px; }
 .intro { text-align: center; padding: 26px 20px; }
+.robot-link { display: flex; align-items: center; justify-content: center; gap: 6px; padding: 0 6px; margin-top: 14px; background: #fff3d2; color: #83511c; font-size: 15px; border-radius: 14px; }
+.robot-link image { width: 21px; height: 21px; }
 .exam-icon { display: block; width: 62px; height: 62px; margin: 0 auto 16px; }
 .intro .title { font-size: 21px; }
 .rule, .summary { margin: 12px auto; line-height: 1.8; text-align: left; }
@@ -382,6 +427,8 @@ function submit() {
 .picture, .ask, .hint-btn { margin-top: 12px; }
 .feedback-card { line-height: 1.6; }
 .feedback-card .row { font-weight: 600; }
+.retry-button { margin-top: 12px; }
+.retry-note { margin-bottom: 12px; }
 .feedback-ok, .hint { color: #1f6f5b; background: #eaf8ef; }
 .feedback-miss, .verify { color: #865212; background: #fff7eb; border-color: #f6e6c8; }
 .hint-btn { display: flex; align-items: center; gap: 5px; background: transparent; color: #1f6f5b; font-size: 15px; line-height: 40px; padding: 0; width: fit-content; margin-left: 0; }

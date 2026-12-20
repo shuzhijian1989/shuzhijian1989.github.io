@@ -9,6 +9,8 @@
   "pages": [
     { "path": "pages/today/index", "style": { "navigationStyle": "custom" } },
     { "path": "pages/today/quiz", "style": { "navigationStyle": "custom" } },
+    { "path": "pages/robot/index", "style": { "navigationStyle": "custom" } },
+    { "path": "pages/robot/challenge", "style": { "navigationStyle": "custom" } },
     { "path": "pages/english/index", "style": { "navigationStyle": "custom" } },
     { "path": "pages/precision/index", "style": { "navigationStyle": "custom" } },
     { "path": "pages/lesson/index", "style": { "navigationStyle": "custom" } },

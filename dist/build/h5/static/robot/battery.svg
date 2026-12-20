@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 128 128">
+  <defs>
+    <linearGradient id="silver">
+      <stop stop-color="#7396a2"/><stop offset=".16" stop-color="#daf3f1"/>
+      <stop offset=".34" stop-color="#fff"/><stop offset=".63" stop-color="#cfe5eb"/>
+      <stop offset=".9" stop-color="#88a8b6"/><stop offset="1" stop-color="#b9cbd4"/>
+    </linearGradient>
+    <linearGradient id="mint">
+      <stop stop-color="#069b80"/><stop offset=".1" stop-color="#36eab0"/>
+      <stop offset=".35" stop-color="#8bffcd"/><stop offset=".64" stop-color="#34e6a1"/>
+      <stop offset=".93" stop-color="#03ae83"/><stop offset="1" stop-color="#30dba0"/>
+    </linearGradient>
+    <linearGradient id="shade" x2="0" y2="1">
+      <stop stop-color="#ecffed" stop-opacity=".4"/><stop offset=".37" stop-color="#58ffbe" stop-opacity="0"/>
+      <stop offset=".89" stop-color="#00866b" stop-opacity=".45"/><stop offset="1" stop-color="#086f65" stop-opacity=".8"/>
+    </linearGradient>
+    <linearGradient id="gloss" x2=".55" y2=".8">
+      <stop stop-color="white" stop-opacity=".9"/><stop offset="1" stop-color="white" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="bolt" x2=".3" y2="1">
+      <stop stop-color="#fffa95"/><stop offset=".49" stop-color="#ffdc19"/><stop offset="1" stop-color="#ffa000"/>
+    </linearGradient>
+    <path id="body" d="M-40-27Q-40-40-28-42Q-3-45 28-42Q40-40 40-27V37Q40 49 29 52Q0 58-29 52Q-40 49-40 37Z"/>
+    <path id="spark" d="M-5-25Q-4-28-1-28H14Q19-28 17-23L8-4H20Q26-4 22 2L-4 34Q-9 40-8 32L-5 12H-20Q-25 12-23 7Z"/>
+  </defs>
+  <g transform="translate(65.5 63) rotate(22) scale(.96)">
+    <rect x="-18" y="-62" width="36" height="23" rx="8" fill="url(#silver)" stroke="#789aa4" stroke-width="2.5"/>
+    <rect x="-14" y="-60" width="27" height="4" rx="2" fill="white" opacity=".83"/>
+    <rect x="-40" y="-49" width="80" height="108" rx="17" fill="url(#silver)" stroke="#5c918e" stroke-width="2.5"/>
+    <path d="M-35-37Q-32-46-20-46H18Q29-46 33-39Q8-43-35-37Z" fill="white"/>
+    <use xlink:href="#body" fill="url(#mint)" stroke="#008c72" stroke-width="2"/>
+    <use xlink:href="#body" fill="url(#shade)"/>
+    <path d="M-37-25Q-37-39-25-39Q1-42 26-39Q36-38 37-28C10-30-20-8-37 22Z" fill="url(#gloss)"/>
+    <path d="M-31-14V-26Q-31-34-24-34H-14" stroke="white" stroke-width="4.5" stroke-linecap="round" fill="none"/>
+    <circle cx="-31" cy="-5" r="2.5" fill="white"/>
+    <path d="M34 22V34Q34 46 22 47" stroke="#a1ffdb" stroke-width="3" stroke-linecap="round" fill="none" opacity=".8"/>
+    <g transform="rotate(-15)">
+      <use xlink:href="#spark" y="5" fill="#09836e" stroke="#09836e" stroke-width="5"/>
+      <use xlink:href="#spark" y="3" fill="#eb8b02" stroke="#eb8b02" stroke-width="4"/>
+      <use xlink:href="#spark" fill="url(#bolt)" stroke="#fff9ba" stroke-width="2.6"/>
+      <path d="M-8-12L-2-23H9" fill="none" stroke="white" stroke-width="3.3" stroke-linecap="round" stroke-linejoin="round"/>
+    </g>
+  </g>
+</svg>

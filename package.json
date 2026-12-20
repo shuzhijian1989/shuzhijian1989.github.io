@@ -12,7 +12,8 @@
     "check:tutor": "node --experimental-default-type=module scripts/check-tutor.mjs",
     "check:curriculum": "node --experimental-default-type=module scripts/check-curriculum.mjs",
     "check:pictures": "node --experimental-default-type=module scripts/check-picture-english.mjs",
-    "test": "npm run check:domain && npm run check:midterm && npm run check:handwriting && npm run check:study && npm run check:tutor && npm run check:curriculum && npm run check:pictures"
+    "check:robot": "node --experimental-default-type=module scripts/check-robot.mjs",
+    "test": "npm run check:domain && npm run check:midterm && npm run check:handwriting && npm run check:study && npm run check:tutor && npm run check:curriculum && npm run check:pictures && npm run check:robot"
   },
   "dependencies": {
     "@dcloudio/uni-app": "3.0.0-alpha-5030220261016001",

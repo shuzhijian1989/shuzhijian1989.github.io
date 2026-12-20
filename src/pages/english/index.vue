@@ -37,6 +37,7 @@
             :color="entry.tried.length === 1 ? '#ffb829' : '#dee9e6'" />
         </view>
         <view class="result-note">一次答对 {{ round.items.length - missed.length }} / {{ round.items.length }} 张 · 点图再听一遍</view>
+        <button class="robot-link" @click="openRobot">用星星喂小芽 <uni-icons type="right" color="#83511c" size="15" /></button>
         <button v-for="c in recap" :key="c.id" class="review" :class="{ playing: speaking === c.id }" @click="listen(c, true)">
           <image :src="c.image" mode="aspectFit" />
           <view class="review-text">
@@ -98,12 +99,12 @@
 </template>
 
 <script setup>
-import { computed, onBeforeUnmount, ref } from 'vue'
-import { onHide } from '@dcloudio/uni-app'
+import { computed, ref } from 'vue'
+import { useEnglishAudio } from './useEnglishAudio.js'
 import { pictureCards, pictureModes } from '@/domain/picture-english.js'
 import { choosePicture, nextPicture, pictureCard, pictureState, startPictures } from '@/domain/picture-session.js'
 import { readStudy, savePictureStudy } from '@/domain/study.js'
-import { goBack } from '@/pages/precision/navigation.js'
+import { goBack, openRobot } from '@/pages/precision/navigation.js'
 
 const prompts = { letter: '看图，选出英文首字母', word: '哪个单词和图片相配？', phrase: '图中的小朋友在做什么？' }
 const icons = { letter: 'font', word: 'image-filled', phrase: 'chatbubble-filled' }
@@ -169,37 +170,13 @@ function resetView() {
 }
 
 // 点图先读单词，认字母答对后或翻图册时先读字母名再读单词。
-const speaking = ref('')
-let playback
-function stopAudio() {
-  speaking.value = ''
-  playback?.destroy()
-  playback = null
-}
+const { speaking, playAudio, stopAudio } = useEnglishAudio()
 
 function listen(c, includeLetter) {
-  stopAudio()
   const sounds = [c.audio]
   if (mode.value === 'letter' && includeLetter) sounds.unshift('/static/english/audio/letter-' + c.text[0] + '.mp3')
-  const player = uni.createInnerAudioContext()
-  playback = player
-  speaking.value = c.id
-  function playNext() {
-    if (player !== playback) return
-    if (!sounds.length) return stopAudio()
-    player.src = sounds.shift()
-    player.play()
-  }
-  player.onEnded(playNext)
-  player.onError(() => {
-    if (player !== playback) return
-    stopAudio()
-    uni.showToast({ title: '暂时无法播放，点图再试一次', icon: 'none' })
-  })
-  playNext()
+  playAudio(c.id, sounds)
 }
-onHide(stopAudio)
-onBeforeUnmount(stopAudio)
 </script>
 <style scoped>
 .lesson { max-width: 660px; margin: 0 auto; padding: 10px 16px 28px; color: #1c3d37; }
@@ -247,6 +224,7 @@ onBeforeUnmount(stopAudio)
 .buddy { width: 118px; height: 90px; }
 .result-stars { justify-content: center; margin: 6px 0; }
 .result-note { font-size: 14px; color: #526d64; margin-bottom: 12px; }
+.robot-link { margin: 0 0 12px; background: #fff3d2; color: #83511c; border-radius: 14px; font-size: 15px; line-height: 42px; }
 .review { display: flex; text-align: left; align-items: center; padding: 8px 12px; gap: 12px; margin: 6px 0; }
 .review image { width: 48px; height: 48px; flex-shrink: 0; }
 .review-text { flex: 1; }

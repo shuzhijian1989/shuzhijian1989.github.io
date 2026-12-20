@@ -2,8 +2,58 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import vm from 'node:vm'
 import { quizQuestions, createQuiz, gradeQuizAnswer, buildQuizReport } from '../src/domain/midterm-quiz.js'
+import { midtermPaper } from '../src/domain/midterm-paper.js'
 import { saveQuizWrong, readQuizWrongs } from '../src/domain/quiz-wrongs.js'
-import { readStudy, savedRound, saveAnswer, startRound, roundNames } from '../src/domain/study.js'
+import { readStudy, savedRound, saveAnswer, startRound, roundNames, questionId } from '../src/domain/study.js'
+
+// 固定试卷的结构独立于随机抽题。校验大题顺序、小题编号、参考答案和配图。
+assert.deepEqual(midtermPaper.pages.map(p => p.subject), ['语文', '数学', '英语'])
+assert.deepEqual(midtermPaper.pages.map(p => p.id), ['cn', 'ma', 'en'])
+for (const page of midtermPaper.pages) {
+  const numbers = [...'一二三四五六七八九十']
+  assert.equal(page.sections.length, numbers.length)
+  page.sections.forEach((section, i) => {
+    assert.ok(section.title.startsWith(numbers[i] + '、'), section.title)
+    assert.ok(section.items.length, section.title)
+    section.items.forEach((item, j) => {
+      assert.ok(item.stem.startsWith(`${j + 1}. `), item.stem)
+      assert.ok(item.answer.trim(), item.stem)
+      if (item.options) {
+        assert.deepEqual(item.options.map(o => o.key), ['A', 'B', 'C'])
+        assert.equal(item.options.filter(o => o.key === item.answer).length, 1)
+        assert.equal(new Set(item.options.map(o => o.text || o.image)).size, item.options.length)
+        for (const option of item.options) {
+          if (option.image) assert.ok(fs.statSync('src' + option.image).size > 0)
+          else assert.ok(option.text.trim())
+        }
+      }
+      if (item.image) assert.ok(fs.statSync('src' + item.image).size > 0)
+    })
+  })
+}
+assert.ok(midtermPaper.pages[0].sections[8].passage)
+assert.ok(midtermPaper.pages[0].sections[9].items[0].image)
+const english = midtermPaper.pages[2].sections
+assert.ok(english.every(section => section.items.length === 3))
+const listening = english.slice(0, 3).flatMap(section => section.items)
+assert.equal(new Set(listening.map(item => item.audio)).size, 9)
+for (const item of listening) {
+  assert.ok(item.transcript.trim())
+  assert.ok(fs.statSync('src' + item.audio).size > 0)
+}
+for (const item of english[0].items) {
+  const answer = item.options.find(option => option.key === item.answer)
+  assert.equal(answer.image, `/static/english/${item.transcript}.webp`)
+  assert.equal(item.audio, `/static/english/audio/${item.transcript}.mp3`)
+}
+for (const item of english[3].items) {
+  const firstLetter = item.options.find(option => option.key === item.answer).text
+  const word = item.stem.slice(3).replace('_', firstLetter)
+  assert.equal(item.image, `/static/english/${word}.webp`)
+}
+assert.ok(english[8].dialogue.length > 1)
+assert.ok(english[9].items.every(item => item.rubric.trim()))
+console.log('通过：语数英固定期中卷各 10 大题，含英语 30 小题、9 段听力、配图、听力原文和口语参考答案。')
 
 assert.equal(quizQuestions.length, 240)
 assert.equal(new Set(quizQuestions.map(q => `${q.subject}-${q.no}`)).size, 240)
@@ -56,22 +106,30 @@ const storage = { getStorageSync: key => memory[key], setStorageSync: (key, valu
 const toasts = []
 const timers = new Map()
 let timerId = 0
-let hidePage, unmountPage, loadPage
-const context = vm.createContext({
+const page = fs.readFileSync('src/pages/today/quiz.vue', 'utf8')
+const script = page.split('<script setup>')[1].split('</script>')[0].replace(/^import .*$/gm, '')
+const mocks = {
   defineOptions() {},
-  onLoad: callback => { loadPage = callback },
+  questionId,
   readStudy: () => readStudy(storage), savedRound, startRound, roundNames, readQuizWrongs: () => readQuizWrongs(storage),
   saveAnswer: (mode, order, records, options) => saveAnswer(mode, order, records, { ...options, storage }),
-  onHide: callback => { hidePage = callback }, onBeforeUnmount: callback => { unmountPage = callback },
   setTimeout: callback => { timers.set(++timerId, callback); return timerId },
   clearTimeout: id => timers.delete(id),
   ref: value => ({ value }), computed: getter => ({ get value() { return getter() } }), watch() {},
-  createQuiz, gradeQuizAnswer, buildQuizReport, saveQuizWrong: record => saveQuizWrong(record, storage),
-  uni: { showToast: toast => toasts.push(toast) }
-})
-const page = fs.readFileSync('src/pages/today/quiz.vue', 'utf8')
-vm.runInContext(page.split('<script setup>')[1].split('</script>')[0].replace(/^import .*$/gm, ''), context)
-const run = code => vm.runInContext(code, context)
+  createQuiz, gradeQuizAnswer, buildQuizReport, saveQuizWrong: record => saveQuizWrong(record, storage)
+}
+function quizPage() {
+  const hooks = { urls: [] }
+  const context = vm.createContext({
+    ...mocks,
+    onLoad: fn => { hooks.loadPage = fn }, onShow: fn => { hooks.showPage = fn },
+    onHide: fn => { hooks.hidePage = fn }, onBeforeUnmount: fn => { hooks.unmountPage = fn },
+    uni: { showToast: toast => toasts.push(toast), navigateTo: ({ url }) => hooks.urls.push(url) }
+  })
+  vm.runInContext(script, context)
+  return { ...hooks, context, run: code => vm.runInContext(code, context) }
+}
+const { context, run, loadPage, hidePage, unmountPage, urls } = quizPage()
 assert.equal(run('phase.value'), 'ready')
 loadPage({ mode: 'midterm' })
 run('start(); submit()')
@@ -109,7 +167,8 @@ assert.equal(run('records.value[0].quizNo'), 1)
 assert.ok(run('records.value[0].type'))
 run('submit()')
 assert.equal(run('records.value.length'), 40)
-assert.ok(!page.includes('返回上一题'))
+run('retryDaily(records.value[0])')
+assert.equal(urls.length, 0, '期中练习不提供返回重做')
 run("start(); if (current.value.options) selected.value = current.value.answer; else draft.value = current.value.answer; submit()")
 assert.equal(run('celebrating.value'), true)
 hidePage()
@@ -123,3 +182,60 @@ run("if (current.value.options) selected.value = current.value.answer; else draf
 unmountPage()
 assert.equal(timers.size, 0, '卸载后不保留回调')
 console.log('通过：240题结构与答案校验、200轮分科随机抽样、每科4道进阶题、满分报告、部分给分、完整40题流程、空答拦截、错题入库与结束后重复提交拦截。')
+
+// 原页面和订正子页共享本机存储，其他状态各自独立。
+const daily = quizPage()
+daily.loadPage({ mode: 'daily' })
+daily.showPage()
+const order = daily.run('quizOrder.value')
+function answer(page, correct) {
+  const q = page.run('current.value')
+  page.context.testAnswer = correct ? q.answer : q.options?.find(o => o.key !== q.answer).key || '错'
+  page.run('if (current.value.options) selected.value = testAnswer; else draft.value = testAnswer; submit(); finishCelebration()')
+}
+function correctInChild(item, fromReport) {
+  const saved = readStudy(storage).rounds.daily
+  const id = questionId(item)
+  daily.run(fromReport
+    ? 'retryDaily(report.value.subjects.flatMap(s => s.wrongs).find(r => r.quizNo === quizOrder.value.length))'
+    : 'retryDaily(previousWrong.value)')
+  daily.hidePage()
+  const query = Object.fromEntries(new URL(daily.urls.pop(), 'http://localhost').searchParams)
+  assert.deepEqual(query, { mode: 'retry', id, from: 'daily' })
+  const child = quizPage()
+  child.loadPage(query)
+  child.showPage()
+  assert.equal(child.run('fromDaily.value'), true)
+  assert.equal(child.run('current.value'), item, '打开这一题的原题')
+  answer(child, true)
+  assert.equal(child.run('phase.value'), 'report')
+  child.unmountPage()
+  daily.showPage()
+  assert.deepEqual(readStudy(storage).rounds.daily, saved, '重做不覆盖首答成绩和题序')
+  assert.equal(daily.run('isCorrected(records.value.at(-1))'), true)
+  assert.equal(readQuizWrongs(storage).find(r => r.id === id).corrected, true)
+}
+answer(daily, false)
+assert.equal(daily.run('previousWrong.value.quizNo'), 1)
+daily.run("draft.value = '草稿'; selected.value = 'B'; changeHandwriting([[{x: 12, y: 34}]])")
+correctInChild(order[0], false)
+assert.equal(daily.run('current.value'), order[1])
+assert.equal(daily.run('draft.value'), '草稿')
+assert.equal(daily.run('selected.value'), 'B')
+assert.equal(daily.run('handwriting.value[0][0].x'), 12)
+daily.run('retryDaily(previousWrong.value)')
+assert.equal(daily.urls.length, 0, '已订正不重复跳转')
+for (let i = 1; i < order.length; i++) answer(daily, i < order.length - 1)
+assert.equal(daily.run('phase.value'), 'report')
+assert.equal(daily.run('report.value.wrongCount'), 2)
+correctInChild(order.at(-1), true)
+assert.equal(daily.run('phase.value'), 'report')
+assert.equal(daily.run('report.value.totalScore'), (order.length - 2) * 5)
+assert.equal(daily.run('records.value.length'), order.length)
+assert.equal(readStudy(storage).history.filter(item => item.text.includes('每日小练')).length, 1)
+const restored = quizPage()
+restored.loadPage({ mode: 'daily' })
+restored.showPage()
+assert.equal(restored.run('correctedIds.value.size'), 2)
+assert.equal(restored.run('report.value.wrongCount'), 2, '重新查看成绩仍使用首答')
+console.log('通过：每日小练上一题重做、当前草稿与笔迹保留、最后一题报告订正、重进后订正状态和首答分数。')

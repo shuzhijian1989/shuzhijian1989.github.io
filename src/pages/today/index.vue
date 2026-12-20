@@ -6,7 +6,12 @@
     </view>
     <view class="dashboard">
       <view class="hero">
-        <image class="buddy" src="/static/images/study-buddy.webp" mode="aspectFit" />
+        <button class="buddy" aria-label="机器人小屋，闯关喂小芽" @click="open('/pages/robot/index')">
+          <image class="spark star-left" src="/static/robot/star.svg" mode="aspectFit" />
+          <image class="spark star-right" src="/static/robot/star.svg" mode="aspectFit" />
+          <image class="buddy-art" :src="portrait(growth(robot.energy).pose)" mode="aspectFit" />
+          <view class="buddy-label"><image src="/static/robot/star.svg" />{{ robot.stars }} · 喂小芽 <uni-icons type="right" color="#166c58" size="12" /></view>
+        </button>
         <view class="hero-copy">
           <view class="tag"><uni-icons type="star-filled" size="14" color="#138566" /> 今日推荐</view>
           <view class="hero-title">每日小练</view>
@@ -58,10 +63,12 @@
 <script setup>
 import { computed } from 'vue'
 import { dailyTotal, dayStart } from '@/domain/study.js'
+import { growth, portrait, robotState } from '@/domain/robot.js'
 import { useStudySummary } from '@/store/summary.js'
 import { openTask } from '@/pages/precision/navigation.js'
 
-const { summary, daily, midterm, store, now } = useStudySummary()
+const { summary, daily, midterm, store, now, study } = useStudySummary()
+const robot = computed(() => robotState(study.value.robot))
 const tools = [
   { key: 'lesson', name: '互动课', url: '/pages/lesson/index' },
   { key: 'teacher', name: '问老师', url: '/pages/tutor/index' },
@@ -72,7 +79,7 @@ const dateText = computed(() => {
   const d = new Date(now.value)
   return `${d.getMonth() + 1}月${d.getDate()}日  星期${'日一二三四五六'[d.getDay()]}`
 })
-const dailyDone = computed(() => daily.value?.finished && dayStart(daily.value.at) === dayStart(now.value))
+const dailyDone = computed(() => daily.value?.finished && daily.value.order.length === dailyTotal && dayStart(daily.value.at) === dayStart(now.value))
 const dailyLabel = computed(() => dailyDone.value ? '查看成绩' : daily.value && !daily.value.finished ? '继续练习' : '开始练习')
 const dailyInfo = computed(() => {
   if (dailyDone.value) return `已完成 ${daily.value.order.length} 题 · 答对 ${daily.value.records.filter(r => r.result.correct).length} 题`
@@ -146,7 +153,14 @@ function openQuiz(mode) {
 .tag { background: rgba(255,255,255,.7); width: max-content; padding: 4px 11px; color: #12725a; border-radius: 20px; font-size: 13px; font-weight: 600; gap: 4px; }
 .hero-title { font-size: 38px; color: #123f39; line-height: 1.35; margin: 12px 0 4px; font-weight: 800; letter-spacing: 1px; }
 .hero-info { font-size: 16px; color: #33665a; line-height: 1.6; }
-.buddy { position: absolute; z-index: 1; width: 51%; height: 91%; right: -1%; top: 4%; }
+.buddy { display: flex; flex-direction: column; align-items: center; justify-content: center; position: absolute; z-index: 2; width: 45%; height: 96%; right: 1%; top: 1%; padding: 0; margin: 0; background: transparent; }
+.buddy-art { width: 100%; height: calc(100% - 32px); }
+.buddy::before { position: absolute; content: ''; width: 100%; height: 92%; top: 0; background: radial-gradient(ellipse,#eefff6ab,transparent 68%); }
+.spark { position: absolute; height: 12%; }
+.star-left { width: 10%; left: 14%; top: 48%; transform: rotate(-13deg); }
+.star-right { width: 8%; right: 16%; top: 14%; transform: rotate(17deg); }
+.buddy-label { display: flex; align-items: center; justify-content: center; gap: 4px; padding: 1px 10px; line-height: 26px; color: #166c58; background: #ffffffec; border-radius: 22px; font-weight: 600; font-size: 13px; box-shadow: 0 3px 7px #13654b15; }
+.buddy-label image { width: 17px; height: 17px; }
 .start { background: #107760; color: #fff; margin: 24px 0 0; width: fit-content; height: 48px; font-weight: 600; gap: 18px; border-radius: 16px; padding: 0 22px; box-shadow: 0 6px 12px #1b85682e; }
 .plan { padding-bottom: 8px; }
 .more { margin: 0; gap: 2px; padding: 0; background: transparent; line-height: 28px; color: #1f6f5b; font-size: 14px; }
@@ -196,7 +210,7 @@ function openQuiz(mode) {
   .hero-title { font-size: 27px; margin: 6px 0 2px; }
   .hero-info { font-size: 13px; }
   .tag { font-size: 12px; padding: 2px 8px; }
-  .buddy { width: 53%; right: -4%; }
+  .buddy { width: 45%; right: 1%; }
   .start { height: 42px; margin-top: 14px; gap: 10px; padding: 0 16px; font-size: 15px; border-radius: 14px; }
   .panel { padding: 16px; border-radius: 18px; }
   .plan { padding-bottom: 4px; order: 2; }

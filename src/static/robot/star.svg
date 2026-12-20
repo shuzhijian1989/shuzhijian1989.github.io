@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 128 128">
+  <defs>
+    <path id="star" d="M53 11C57 1 70 1 75 11L86 34Q87 37 91 38L116 41C126 42 129 54 121 61L102 79Q100 81 101 85L105 109C107 119 97 125 88 120L67 109Q64 107 61 109L40 120C31 125 21 119 23 109L27 85Q28 81 26 79L7 61C-1 54 2 42 12 41L37 38Q41 37 42 34Z"/>
+    <linearGradient id="side" x2=".95" y2=".4">
+      <stop stop-color="#ff9f01"/><stop offset=".36" stop-color="#ed6900"/>
+      <stop offset=".68" stop-color="#ff8a00"/><stop offset="1" stop-color="#d45b00"/>
+    </linearGradient>
+    <radialGradient id="sun" cx=".37" cy=".23" r=".87">
+      <stop stop-color="#ffffa4"/><stop offset=".36" stop-color="#ffdf32"/>
+      <stop offset=".74" stop-color="#ffbd00"/><stop offset="1" stop-color="#ff8c00"/>
+    </radialGradient>
+    <linearGradient id="rim" x2=".3" y2="1">
+      <stop stop-color="#fffedf"/><stop offset=".5" stop-color="#fff072"/><stop offset="1" stop-color="#ff9701"/>
+    </linearGradient>
+    <linearGradient id="shine" x2=".6" y2=".8">
+      <stop stop-color="#fff" stop-opacity=".92"/><stop offset="1" stop-color="#fff" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <g transform="translate(1 0) scale(.984375 .97)">
+    <use xlink:href="#star" y="7" fill="url(#side)" stroke="#de6600" stroke-width="2.5"/>
+    <use xlink:href="#star" fill="url(#sun)" stroke="#f99b00" stroke-width="5"/>
+    <use xlink:href="#star" fill="none" stroke="url(#rim)" stroke-width="2.8"/>
+    <path d="M12 60Q3 50 16 47L40 43Q46 42 48 37L58 15Q63 4 71 17L81 38Q84 44 90 44L112 47Q65 43 30 75Z" fill="url(#shine)"/>
+    <path d="M64 68L97 83L100 108Q102 118 93 116L68 103Q64 101 60 103L35 116Z" fill="#ff8100" opacity=".15"/>
+    <path d="M53 31L60 17Q62 13 66 14M17 53L35 50" fill="none" stroke="white" stroke-width="6.5" stroke-linecap="round"/>
+    <circle cx="48" cy="41" r="3.3" fill="white"/>
+    <path d="M85 106Q98 116 95 102" fill="none" stroke="#ffeb68" stroke-width="3.5" stroke-linecap="round"/>
+  </g>
+</svg>

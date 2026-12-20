@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 128 128">
+  <defs>
+    <linearGradient id="metal">
+      <stop stop-color="#8166bb"/><stop offset=".18" stop-color="#c6baff"/>
+      <stop offset=".38" stop-color="#fff"/><stop offset=".68" stop-color="#dbcdff"/>
+      <stop offset=".94" stop-color="#a48dce"/><stop offset="1" stop-color="#8066be"/>
+    </linearGradient>
+    <radialGradient id="violet" cx=".26" cy=".04" r="1.05">
+      <stop stop-color="#f2cbff"/><stop offset=".3" stop-color="#ca91ff"/>
+      <stop offset=".74" stop-color="#9752ff"/><stop offset="1" stop-color="#6c32dc"/>
+    </radialGradient>
+    <linearGradient id="edge" x2=".4" y2="1">
+      <stop stop-color="#fff1ff"/><stop offset=".5" stop-color="#d3a5ff"/><stop offset="1" stop-color="#ad69ff"/>
+    </linearGradient>
+    <linearGradient id="inset" x2=".18" y2="1">
+      <stop stop-color="#6e37cc"/><stop offset=".35" stop-color="#8045e6"/>
+      <stop offset=".85" stop-color="#ae76ff"/><stop offset="1" stop-color="#d199ff"/>
+    </linearGradient>
+    <linearGradient id="light" x2=".4" y2=".9">
+      <stop stop-color="white" stop-opacity=".54"/><stop offset="1" stop-color="white" stop-opacity="0"/>
+    </linearGradient>
+    <radialGradient id="gold" cx=".4" cy=".25" r=".8">
+      <stop stop-color="#fffca1"/><stop offset=".53" stop-color="#ffdb32"/><stop offset="1" stop-color="#ff9c00"/>
+    </radialGradient>
+    <g id="pin">
+      <rect x="-7" y="-62" width="14" height="24" rx="5" fill="url(#metal)" stroke="#7958b1" stroke-width="1.6"/>
+      <path d="M-4-56Q-4-60 2-59" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/>
+    </g>
+    <g id="pins">
+      <use xlink:href="#pin" x="-26"/><use xlink:href="#pin"/><use xlink:href="#pin" x="26"/>
+    </g>
+    <path id="badge" d="M53 11C57 1 70 1 75 11L86 34Q87 37 91 38L116 41C126 42 129 54 121 61L102 79Q100 81 101 85L105 109C107 119 97 125 88 120L67 109Q64 107 61 109L40 120C31 125 21 119 23 109L27 85Q28 81 26 79L7 61C-1 54 2 42 12 41L37 38Q41 37 42 34Z"/>
+  </defs>
+  <g transform="translate(64 64) rotate(-9) scale(.95)">
+    <use xlink:href="#pins"/><use xlink:href="#pins" transform="rotate(90)"/>
+    <use xlink:href="#pins" transform="rotate(180)"/><use xlink:href="#pins" transform="rotate(270)"/>
+    <rect x="-46" y="-44" width="96" height="96" rx="21" fill="#522191" stroke="#5a269e" stroke-width="2"/>
+    <rect x="-47" y="-47" width="96" height="96" rx="21" fill="#6625ca"/>
+    <rect x="-49" y="-50" width="96" height="95" rx="21" fill="url(#violet)" stroke="#824aca" stroke-width="2"/>
+    <rect x="-47" y="-48" width="92" height="91" rx="19" fill="none" stroke="url(#edge)" stroke-width="2.5"/>
+    <rect x="-35" y="-36" width="68" height="68" rx="14" fill="url(#inset)" stroke="url(#edge)" stroke-width="2"/>
+    <path d="M-46-27Q-45-47-26-47H27Q40-47 44-30Q-18-20-46 12Z" fill="url(#light)"/>
+    <path d="M-42-30Q-40-43-26-43H-11" fill="none" stroke="white" stroke-width="4.5" stroke-linecap="round"/>
+    <circle cx="-2" cy="-43" r="2.2" fill="white"/>
+    <g transform="translate(-30 -33) scale(.45)">
+      <use xlink:href="#badge" y="11" fill="#7135ac" stroke="#7135ac" stroke-width="7"/>
+      <use xlink:href="#badge" y="6" fill="#ec8102" stroke="#ec8102" stroke-width="5"/>
+      <use xlink:href="#badge" fill="url(#gold)" stroke="#fff197" stroke-width="4"/>
+      <path d="M19 54L38 51M52 33L60 18" stroke="white" stroke-width="7" stroke-linecap="round"/>
+    </g>
+  </g>
+</svg>

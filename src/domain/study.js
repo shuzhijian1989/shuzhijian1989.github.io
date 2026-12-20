@@ -1,11 +1,12 @@
 // 一年级练习和数学拓展各自判题。这里只汇总有时间的作答，不把期中分数换算成掌握度。
-import { createQuiz, quizQuestions } from './midterm-quiz.js'
+import { createQuiz, gradeQuizAnswer, quizQuestions } from './midterm-quiz.js'
 import { findQuestion, practiceScope, questionBank, questionId } from './question-bank.js'
-import { isSimilarQuizQuestion, quizWrongStats } from './quiz-wrongs.js'
+import { isSimilarQuizQuestion, quizWrongStats, saveQuizWrong } from './quiz-wrongs.js'
+import { challenge, feed, robotState } from './robot.js'
 import { deviceStorage } from './storage.js'
 
 const KEY = 'study-rounds-v1'
-const dailyPlan = { 语文: 7, 数学: 7, 英语: 6 }
+const dailyPlan = { 语文: 4, 数学: 3, 英语: 3 }
 export const dailyTotal = Object.values(dailyPlan).reduce((sum, count) => sum + count, 0)
 const dailyPool = [...quizQuestions, ...questionBank.filter(q => q.subject === '英语')]
 export const roundNames = { daily: '每日小练', midterm: '期中练习', curriculum: '考点练习', retry: '错题订正', similar: '举一反三' }
@@ -16,7 +17,15 @@ export function readStudy(storage = deviceStorage) {
   if (raw) {
     try {
       const data = typeof raw === 'string' ? JSON.parse(raw) : raw
-      if (data && data.rounds && Array.isArray(data.attempts) && Array.isArray(data.history)) return data
+      if (data && data.rounds && Array.isArray(data.attempts) && Array.isArray(data.history)) {
+        const { daily, ...otherRounds } = data.rounds
+        // 旧版已答 10～19 题时，另存未交卷的原始答案，保留已有作答统计，不生成完成记录。
+        if (Array.isArray(daily?.order) && daily.order.length === 20 && Array.isArray(daily.records) &&
+            daily.records.length >= dailyTotal && daily.records.length < 20) {
+          return { ...data, rounds: otherRounds, previousDaily: daily }
+        }
+        return data
+      }
     } catch { /* 单独的错题和精准学存档不受影响 */ }
   }
   return { rounds: {}, attempts: [], history: [] }
@@ -26,15 +35,62 @@ export function clearStudy(storage = deviceStorage) {
   storage.removeStorageSync(KEY)
 }
 
+/** 星星、关卡和成长共用学习存档，每次按最新余额结算。 */
+export function feedRobot(id, storage = deviceStorage) {
+  const study = readStudy(storage)
+  const robot = robotState(study.robot)
+  feed(robot, id)
+  study.robot = robot
+  storage.setStorageSync(KEY, JSON.stringify(study))
+  return robot
+}
+
+export function answerGate(cleared, key, { at = Date.now(), storage = deviceStorage } = {}) {
+  const study = readStudy(storage)
+  const robot = robotState(study.robot)
+  const { question: q, gate, round, bonus } = challenge(robot)
+  if (robot.cleared !== cleared || robot.tried.includes(key) || !q.options.some(o => o.key === key)) return null
+  const result = gradeQuizAnswer(q, key)
+  const first = !robot.tried.length
+  if (first) {
+    study.attempts.push({ id: questionId(q), at, correct: result.correct })
+    study.attempts = study.attempts.slice(-2000)
+  }
+  study.pointResults ||= {}
+  study.pointResults[q.pointId] = result.correct
+  if (result.correct) {
+    robot.cleared++
+    robot.tried = []
+    robot.stars += 1 + bonus
+    if (bonus) {
+      study.history.unshift({ id: 'gate-' + robot.cleared, at, text: `星星闯关 · 第 ${round} 轮闯过第 ${gate} 关` })
+      study.history = study.history.slice(0, 100)
+    }
+  } else robot.tried.push(key)
+  study.robot = robot
+  storage.setStorageSync(KEY, JSON.stringify(study))
+  if (first || result.correct) {
+    saveQuizWrong({
+      subject: q.subject, no: q.no, pointId: q.pointId, type: q.type, stem: q.stem, topic: q.topic,
+      input: key, answer: result.answer, score: result.score, full: q.score, result, reason: q.explain
+    }, storage)
+  }
+  return { robot, correct: result.correct }
+}
+
 /** 看图英语每张卡只统计第一次选择，重试不重复累计。各玩法的进度随学习记录一起清空。 */
 export function savePictureStudy(pictures, { attempt, completion } = {}, storage = deviceStorage) {
   const study = readStudy(storage)
   study.pictures = pictures
-  if (attempt) {
+  if (attempt && !study.attempts.some(a => a.id === attempt.id && a.at === attempt.at)) {
+    if (attempt.correct) {
+      study.robot = robotState(study.robot)
+      study.robot.stars++
+    }
     study.attempts.push(attempt)
     study.attempts = study.attempts.slice(-2000)
   }
-  if (completion) {
+  if (completion && !study.history.some(entry => entry.id === completion.id)) {
     study.history.unshift(completion)
     study.history = study.history.slice(0, 100)
   }
@@ -52,9 +108,11 @@ function dailyQuestions(wrongs, attempts, random, previous = []) {
     topicSeen.set(q.subject + q.topic, at)
   }
   const sets = Object.entries(dailyPlan).map(([subject, count]) => {
+    const used = new Set(previous.filter(q => q.subject === subject).map(q => q.topic))
+    // 六题版已有三道数学，不再为该科补题。
+    if (used.size >= count) return []
     const pending = wrongs.filter(item => item.subject === subject && !item.corrected)
       .map(item => findQuestion(item.id) || item)
-    const used = new Set(previous.filter(q => q.subject === subject).map(q => q.topic))
     const picks = new Map()
     const candidates = dailyPool.filter(q => q.subject === subject && !used.has(q.topic)).map(q => ({
       q,
@@ -108,24 +166,36 @@ export function savedRound(study, mode, id) {
   const round = study.rounds[roundKey(mode, id)]
   if (!round || !Array.isArray(round.order) || !Array.isArray(round.records)) return null
   let order = round.order.map(findQuestion)
-  // 旧版未完成的小练保留原题序和作答，补题顺序固定，下一次提交时写入新题序。
-  if (mode === 'daily' && order.length === 6 && round.records.length < 6 &&
-      order.every((q, i) => q?.subject === (i % 2 ? '数学' : '语文')) &&
-      new Set(order.map(q => q.subject + q.topic)).size === 6) {
-    order = dailyQuestions([], study.attempts, () => 0, order)
-  }
   const expected = mode === 'curriculum' ? practiceScope(id)?.questions : null
-  const size = mode === 'curriculum' ? expected?.length : mode === 'daily' ? dailyTotal : 40
+  let size = mode === 'curriculum' ? expected?.length : 40
+  if (mode === 'daily') {
+    size = dailyTotal
+    const answered = round.records.length
+    if (order.length === 6) {
+      if (answered > 6 || !order.every((q, i) => q?.subject === (i % 2 ? '数学' : '语文')) ||
+          new Set(order.map(q => q.subject + q.topic)).size !== 6) return null
+      // 已完成的旧卷保留原题数和成绩。未完成的按固定顺序补足，下一次答题时写回。
+      if (answered === 6) size = 6
+      else order = dailyQuestions([], study.attempts, () => 0, order)
+    } else if (order.length === 20) {
+      if (answered === 20) size = 20
+      else if (answered < dailyTotal) order = order.slice(0, dailyTotal)
+      else return null
+    }
+  }
   if (order.length !== size || order.some((q, i) => !q || (expected && q !== expected[i])) ||
       new Set(order.map(questionId)).size !== order.length || round.records.length > order.length ||
       !round.records.every((r, i) => r && r.result && questionId(r) === round.order[i])) return null
-  return { order, records: round.records, finished: order.length === round.records.length, at: round.at }
+  return { order, records: round.records, finished: order.length === round.records.length, at: round.at, starsEarned: round.starsEarned || 0 }
 }
 
 /** 同步题库分组续答，完成后释放分组存档。错题笔迹由错题库单独保存。 */
 export function saveAnswer(mode, order, records, { storage = deviceStorage, at = Date.now(), scopeId } = {}) {
   const study = readStudy(storage)
   const last = records.at(-1)
+  const previous = study.rounds.daily
+  if (mode === 'daily' && previous?.at === at && previous.records.length === records.length &&
+      previous.order[records.length - 1] === questionId(last)) return
   study.attempts.push({ id: questionId(last), correct: last.score === last.full, at })
   study.attempts = study.attempts.slice(-2000)
   const q = findQuestion(questionId(last))
@@ -143,6 +213,15 @@ export function saveAnswer(mode, order, records, { storage = deviceStorage, at =
     }
   }
   if (records.length === order.length) {
+    if (mode === 'daily' && order.length === dailyTotal) {
+      const robot = robotState(study.robot)
+      if (robot.dailyAt < dayStart(at)) {
+        robot.dailyAt = at
+        robot.stars += 5
+        study.rounds.daily.starsEarned = 5
+      }
+      study.robot = robot
+    }
     const score = records.reduce((sum, r) => sum + r.score, 0)
     const total = records.reduce((sum, r) => sum + r.full, 0)
     const label = mode === 'curriculum' ? `${last.subject} · ${practiceScope(scopeId).title}` : roundNames[mode]
@@ -150,6 +229,7 @@ export function saveAnswer(mode, order, records, { storage = deviceStorage, at =
     study.history = study.history.slice(0, 100)
   }
   storage.setStorageSync(KEY, JSON.stringify(study))
+  return study.rounds[key]?.starsEarned || 0
 }
 
 export function dayStart(at) {

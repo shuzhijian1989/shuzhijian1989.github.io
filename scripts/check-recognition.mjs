@@ -44,7 +44,7 @@ assert.equal(supportsLocalHandwriting({ subject: '数学', grade: 'fill', topic:
 const saved = [], toasts = []
 const context = vm.createContext({
   defineOptions() {},
-  onLoad() {}, onHide() {}, onBeforeUnmount() {}, saveAnswer() {}, setTimeout: () => 1, clearTimeout() {},
+  onLoad() {}, onShow() {}, onHide() {}, onBeforeUnmount() {}, saveAnswer() {}, setTimeout: () => 1, clearTimeout() {},
   ref: value => ({ value }), computed: getter => ({ get value() { return getter() } }), watch() {},
   gradeQuizAnswer, recognizeHandwriting, supportsLocalHandwriting,
   createQuiz: () => [], buildQuizReport: () => ({}), saveQuizWrong: record => saved.push(record),

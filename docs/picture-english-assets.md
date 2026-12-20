@@ -8,6 +8,8 @@
 
 使用本机 System.Speech 的 Microsoft Zira Desktop 美式英语合成语音，语速设为 -2，经 FFmpeg 转为单声道 MP3。音频位于 `src/static/english/audio/`，包含 26 个字母名和 48 个单词或短语的独立发音。
 
+英语期中卷第一大题复用 pencil、book、bag 的发音和学习用品插画。第二、三大题的 6 段录音另存为 `src/static/english/midterm/01.mp3` 至 `06.mp3`，使用同一美音，语速设为 -3。原文见 `src/domain/midterm-english.js`。
+
 ## 图集生成提示词
 
 ### 字母 A 至 P 的配图
