@@ -34,12 +34,14 @@ export default {
         return
       }
       const context = uni.createCanvasContext('radar', this)
+      // Canvas 需要实际颜色值，直接传入 CSS 变量无法着色。
+      const palette = getComputedStyle(document.documentElement)
       const size = 280
       const center = size / 2
       const radius = 96
       const total = this.axes.length
       context.clearRect(0, 0, size, size)
-      context.setStrokeStyle('#d5e3dc')
+      context.setStrokeStyle(palette.getPropertyValue('--theme-border').trim())
       context.setLineWidth(1)
       ;[0.25, 0.5, 0.75, 1].forEach((scale) => {
         context.beginPath()
@@ -54,8 +56,8 @@ export default {
         context.closePath()
         context.stroke()
       })
-      context.setStrokeStyle('#1f6f5b')
-      context.setFillStyle('rgba(31, 111, 91, 0.18)')
+      context.setStrokeStyle(palette.getPropertyValue('--theme-primary').trim())
+      context.setFillStyle(palette.getPropertyValue('--theme-shadow').trim())
       context.beginPath()
       this.axes.forEach((axis, index) => {
         const value = axis.mastery == null ? 0 : axis.mastery

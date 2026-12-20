@@ -1,5 +1,17 @@
-/** 一年级上册固定期中试卷，每科十道大题。随机组卷由 midterm-quiz.js 单独管理。 */
+/** 各年级上册固定期中试卷，每科十道大题。随机组卷由 midterm-quiz.js 单独管理。 */
 import { englishSections } from './midterm-english.js'
+import { midtermSections as chinese2 } from './curriculum/grade2/chinese.js'
+import { midtermSections as math2 } from './curriculum/grade2/math.js'
+import { midtermSections as english2 } from './curriculum/grade2/english.js'
+
+export function paperForGrade(grade) {
+  if (grade !== 2) return midtermPaper
+  const sections = { cn: chinese2, ma: math2, en: english2 }
+  return {
+    title: '二年级上册期中试卷',
+    pages: midtermPaper.pages.map(page => ({ ...page, sections: sections[page.id] }))
+  }
+}
 
 export const midtermPaper = {
   title: '一年级上册期中试卷',

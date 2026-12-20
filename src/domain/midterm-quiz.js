@@ -51,7 +51,7 @@ export const quizQuestions = [...originalQuestions.map(q => ({ ...q, total: 120 
   .map(q => ({ ...q, stem: addReadingHelp(q.stem), ...(q.picture ? { picture: addReadingHelp(q.picture) } : {}) }))
 
 /** 分科抽样后混排，题库顺序与稳定编号不变。 */
-export function createQuiz(random = Math.random) {
+export function createQuiz(random = Math.random, source = quizQuestions) {
   function shuffle(list) {
     const result = list.slice()
     for (let i = result.length - 1; i > 0; i--) {
@@ -61,9 +61,10 @@ export function createQuiz(random = Math.random) {
     return result
   }
   return shuffle(['语文', '数学'].flatMap(subject => {
-    const pool = quizQuestions.filter(q => q.subject === subject)
+    const pool = source.filter(q => q.subject === subject)
     const isAdvanced = q => q.level === 'advanced' || ['write', 'apply'].includes(q.grade)
-    return [...shuffle(pool.filter(isAdvanced)).slice(0, 4), ...shuffle(pool.filter(q => !isAdvanced(q))).slice(0, 16)]
+    const advanced = shuffle(pool.filter(isAdvanced)).slice(0, 4)
+    return [...advanced, ...shuffle(pool.filter(q => !isAdvanced(q))).slice(0, 20 - advanced.length)]
   }))
 }
 

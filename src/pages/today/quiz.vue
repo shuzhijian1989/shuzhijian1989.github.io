@@ -1,7 +1,7 @@
 <template>
   <z-paging ref="paging" :refresher-enabled="false" :loading-more-enabled="false" :auto="false" :hide-empty-view="true">
     <template #top>
-      <uni-nav-bar :title="roundNames[mode]" :border="false" status-bar left-icon="left" background-color="#f4f7f5" color="#1c2430" @clickLeft="goBack" />
+      <uni-nav-bar :title="roundNames[mode]" :border="false" status-bar left-icon="left" background-color="var(--theme-bg)" color="#1c2430" @clickLeft="goBack" />
     </template>
     <view v-if="errorText" class="sheet">
       <view class="card">{{ errorText }}<button class="ghost next" @click="goBack">返回</button></view>
@@ -9,8 +9,9 @@
     <view v-else-if="phase === 'ready'" class="sheet">
       <view class="card intro">
         <image src="/static/study/exam.svg" mode="aspectFit" class="exam-icon" />
-        <view class="title">一年级上册期中练习</view>
-        <view class="rule">从 240 道题中随机抽取 40 道，语文和数学各 20 道。每题 5 分，满分 200 分。</view>
+        <view class="title">{{ gradeName }}上册期中练习</view>
+        <view class="muted">{{ student?.name }} · {{ classLabel }}</view>
+        <view class="rule">从 {{ currentBank().exam.length }} 道题中随机抽取 40 道，语文和数学各 20 道。每题 5 分，满分 200 分。</view>
         <view class="muted">每答完一题就保存进度，离开后可以接着做。</view>
         <button class="primary next" @click="start">开始</button>
       </view>
@@ -54,13 +55,14 @@
         <view v-if="current.grade === 'apply'" class="muted ask">请写出列式和答语。</view>
         <view v-if="current.grade === 'write'" class="muted ask">请写一句完整的话。</view>
         <button v-if="mode !== 'midterm' && hint" class="hint-btn" @click="showHint = !showHint">
-          <uni-icons type="help" size="18" color="#1f6f5b" /> {{ showHint ? '收起提示' : '给点提示' }}
+          <uni-icons type="help" size="18" color="var(--theme-primary)" /> {{ showHint ? '收起提示' : '给点提示' }}
         </button>
         <view v-if="showHint" class="hint">{{ hint }}</view>
       </view>
       <template v-else>
         <view class="card intro">
           <text class="title">{{ mode === 'retry' ? (wrongCount ? '再试一次吧' : '订正成功') : '成绩报告' }}</text>
+          <view class="muted">{{ student?.name }} · {{ classLabel }}</view>
           <view class="score">{{ report.totalScore }} <text class="muted">/ {{ quizOrder.length * 5 }} 分</text></view>
           <view>共 {{ quizOrder.length }} 题，答对 {{ quizOrder.length - wrongCount }} 题</view>
           <view v-if="mode !== 'retry'" class="summary">{{ report.summary }}</view>
@@ -69,7 +71,7 @@
             <uni-icons type="right" color="#83511c" size="15" />
           </button>
           <view v-if="mode === 'curriculum'" class="actions next">
-            <button class="ghost" @click="goBack">返回题库</button>
+            <button class="ghost" @click="goBack">{{ fromLesson ? '返回互动课' : '返回题库' }}</button>
             <button v-if="wrongCount" class="primary" @click="openWrongs">查看错题</button>
           </view>
           <view v-else-if="mode === 'daily' || mode === 'midterm'" class="actions next">
@@ -139,7 +141,9 @@
 <script setup>
 // 页面参数由 onLoad 读取，不透传到题卡或烟花遮罩。
 defineOptions({ inheritAttrs: false })
-import { buildQuizReport, gradeQuizAnswer, quizQuestions, quizHint } from '@/domain/midterm-quiz.js'
+import { buildQuizReport, gradeQuizAnswer, quizHint } from '@/domain/midterm-quiz.js'
+import { currentBank } from '@/domain/question-bank.js'
+import { student, classLabel, gradeName } from '@/domain/student.js'
 import { computed, ref, watch, onBeforeUnmount } from 'vue'
 import { onLoad, onHide, onShow } from '@dcloudio/uni-app'
 import HandwritingBoard from '@/components/handwriting-board/handwriting-board.vue'
@@ -202,12 +206,13 @@ const current = computed(() => quizOrder.value[index.value])
 const report = computed(() => buildQuizReport(records.value))
 
 const hint = computed(() => current.value.hint || quizHint(current.value.topic))
-const canSimilar = computed(() => mode.value === 'retry' && quizQuestions.some(q => isSimilarQuizQuestion(current.value, q)))
+const canSimilar = computed(() => mode.value === 'retry' && currentBank().questionBank.some(q => isSimilarQuizQuestion(current.value, q)))
 const wrongCount = computed(() => report.value.wrongCount)
 const correctPoints = computed(() => records.value.filter(r => r.result.correct && r.pointId))
 
 // 订正另开单题页，保留当前题的画板、输入和首答记录。返回时只更新已订正标识。
 const fromDaily = ref(false)
+const fromLesson = ref(false)
 const correctedIds = ref(new Set())
 const previousWrong = computed(() => mode.value === 'daily' && phase.value === 'quiz' && !lastResult.value?.correct
   ? records.value.at(-1) : null)
@@ -243,6 +248,7 @@ function practiceSimilar() {
 onLoad(query => {
   mode.value = Object.keys(roundNames).includes(query.mode) ? query.mode : 'midterm'
   fromDaily.value = mode.value === 'retry' && query.from === 'daily'
+  fromLesson.value = mode.value === 'curriculum' && query.from === 'lesson'
   try {
     sourceId.value = decodeURIComponent(query.id || '')
   } catch {
@@ -429,10 +435,11 @@ function submit() {
 .feedback-card .row { font-weight: 600; }
 .retry-button { margin-top: 12px; }
 .retry-note { margin-bottom: 12px; }
-.feedback-ok, .hint { color: #1f6f5b; background: #eaf8ef; }
+.feedback-ok { color: #1f6f5b; background: #eaf8ef; }
+.hint { color: var(--theme-ink); background: var(--theme-soft); }
 .feedback-miss, .verify { color: #865212; background: #fff7eb; border-color: #f6e6c8; }
-.hint-btn { display: flex; align-items: center; gap: 5px; background: transparent; color: #1f6f5b; font-size: 15px; line-height: 40px; padding: 0; width: fit-content; margin-left: 0; }
+.hint-btn { display: flex; align-items: center; gap: 5px; background: transparent; color: var(--theme-primary); font-size: 15px; line-height: 40px; padding: 0; width: fit-content; margin-left: 0; }
 .hint, .verify { padding: 12px; border-radius: 12px; line-height: 1.65; }
-.score { font-size: 38px; color: #1f6f5b; font-weight: 700; margin: 12px auto; }
-.wrong { margin-top: 12px; padding-top: 10px; border-top: 1px solid #edf2ef; line-height: 1.8; }
+.score { font-size: 38px; color: var(--theme-primary); font-weight: 700; margin: 12px auto; }
+.wrong { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--theme-border); line-height: 1.8; }
 </style>

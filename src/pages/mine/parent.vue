@@ -1,10 +1,11 @@
 <template>
   <z-paging :refresher-enabled="false" :loading-more-enabled="false" :auto="false" :hide-empty-view="true">
     <template #top>
-      <uni-nav-bar title="家长学情" :border="false" status-bar left-icon="left" background-color="#f4f7f5" color="#1c2430" @clickLeft="goBack" />
+      <uni-nav-bar title="家长学情" :border="false" status-bar left-icon="left" background-color="var(--theme-bg)" color="var(--theme-ink)" @clickLeft="goBack" />
     </template>
     <view class="sheet">
       <view class="card">
+        <view class="learner">{{ student?.name }} · {{ classLabel }}</view>
         <week-progress :summary="summary" />
         <view class="note muted">今天已答 {{ summary.today.count }} 题，答对 {{ summary.today.correct }} 题。近七天统计语文、数学、英语和数学拓展的作答，含重练。看图英语每轮每张卡只计第一次选择，其他练习满分计为答对。</view>
       </view>
@@ -20,7 +21,7 @@
         <view v-else class="muted note">暂时没有错题。</view>
       </view>
       <view class="card">
-        <view class="title">一年级上册 · 同步题库</view>
+        <view class="title">{{ gradeName }}上册 · 同步题库</view>
         <view v-for="item in coverage" :key="item.name" class="row detail">
           <text>{{ item.name }}</text>
           <text class="muted">已练 {{ item.done }} / {{ item.total }} 个考点</text>
@@ -65,11 +66,12 @@
 import { computed } from 'vue'
 import { useStudySummary } from '@/store/summary.js'
 import { roundNames } from '@/domain/study.js'
-import { books } from '@/domain/question-bank.js'
+import { currentBank } from '@/domain/question-bank.js'
+import { student, gradeName, classLabel } from '@/domain/student.js'
 import { goBack } from '@/pages/precision/navigation.js'
 
 const { summary, store, daily, midterm, study } = useStudySummary()
-const coverage = computed(() => books.map(b => ({
+const coverage = computed(() => currentBank().books.map(b => ({
   name: b.subject, total: b.questions.length,
   done: b.questions.filter(q => study.value.pointResults?.[q.pointId] !== undefined).length
 })))
@@ -95,6 +97,7 @@ function openRecords() {
 </script>
 
 <style scoped>
+.learner { color: var(--theme-ink); margin-bottom: 12px; font-weight: 600; }
 .note { margin-top: 12px; line-height: 1.7; }
 .detail { margin-top: 12px; }
 .meter { height: 8px; }

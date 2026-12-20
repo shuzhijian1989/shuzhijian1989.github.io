@@ -1,12 +1,59 @@
 <script>
+import { watch } from 'vue'
+import { isGirl, loadStudents, student } from './domain/student.js'
+
 export default {
-  onLaunch() {}
+  onLaunch(options) {
+    loadStudents()
+    // #ifdef H5
+    // H5 页面、弹窗和底部导航共享根节点，切换同学时同步换色。
+    watch(isGirl, pink => {
+      document.documentElement.dataset.theme = pink ? 'pink' : 'green'
+    }, { immediate: true, flush: 'sync' })
+    // #endif
+    // 首次直接打开练习或报告的链接也要先选定学生。
+    if (!student.value && options.path && options.path !== 'pages/login/index') {
+      setTimeout(() => uni.reLaunch({ url: '/pages/login/index' }), 0)
+    }
+  }
 }
 </script>
 
 <style>
+:root, .theme-green {
+  --theme-bg: #eff8f3;
+  --theme-primary: #11745c;
+  --theme-ink: #183f38;
+  --theme-muted: #526f66;
+  --theme-soft: #e1f5ec;
+  --theme-tint: #f3fbf7;
+  --theme-border: #dcece4;
+  --theme-accent: #199c78;
+  --theme-end: #bcf1dd;
+  --theme-sky: #c3ecfa;
+  --theme-hero: #8be0ca;
+  --theme-shadow: #147b6026;
+}
+:root[data-theme="pink"], .theme-pink {
+  --theme-bg: #fff2f7;
+  --theme-primary: #ad396f;
+  --theme-ink: #602842;
+  --theme-muted: #805769;
+  --theme-soft: #fce4ef;
+  --theme-tint: #fff7fa;
+  --theme-border: #f4dce8;
+  --theme-accent: #d4508d;
+  --theme-end: #ffcee2;
+  --theme-sky: #eadcff;
+  --theme-hero: #f5a7ce;
+  --theme-shadow: #ab336b26;
+  --theme-landscape: hue-rotate(150deg) saturate(.82);
+}
+:root[data-theme="pink"] .uni-tabbar__icon img {
+  filter: hue-rotate(166deg) saturate(1.25);
+}
 page {
-  background: #f4f7f5;
+  background: var(--theme-bg);
   color: #1c2430;
   font-size: 16px;
   line-height: 1.5;
@@ -36,7 +83,7 @@ uni-button::after {
   margin: 12px 16px 0;
   padding: 16px;
   background: #ffffff;
-  border: 1px solid #e7eeea;
+  border: 1px solid var(--theme-border);
   border-radius: 16px;
 }
 
@@ -76,8 +123,8 @@ uni-button::after {
 }
 
 .status.is-doing {
-  background: #e7f3ef;
-  color: #1f6f5b;
+  background: var(--theme-soft);
+  color: var(--theme-primary);
 }
 
 .status.is-done {
@@ -104,14 +151,14 @@ uni-button::after {
   height: 6px;
   margin-top: 10px;
   border-radius: 999px;
-  background: #e6eeea;
+  background: var(--theme-soft);
   overflow: hidden;
 }
 
 .mastery-track__bar {
   height: 100%;
   border-radius: 999px;
-  background: #1f6f5b;
+  background: var(--theme-primary);
 }
 
 .mastery-track__bar.is-weak {
@@ -126,14 +173,14 @@ uni-button::after {
   height: 4px;
   margin-top: 10px;
   border-radius: 999px;
-  background: #e6eeea;
+  background: var(--theme-soft);
   overflow: hidden;
 }
 
 .meter__bar {
   height: 100%;
   border-radius: 999px;
-  background: #1f6f5b;
+  background: var(--theme-primary);
 }
 
 .question {
@@ -148,7 +195,7 @@ uni-button::after {
   gap: 12px;
   margin-top: 10px;
   padding: 14px 12px;
-  border: 1px solid #e1e8e4;
+  border: 1px solid var(--theme-border);
   border-radius: 14px;
   background: #ffffff;
   box-sizing: border-box;
@@ -158,8 +205,8 @@ uni-button::after {
   width: 24px;
   height: 24px;
   border-radius: 12px;
-  background: #e7f3ef;
-  color: #1f6f5b;
+  background: var(--theme-soft);
+  color: var(--theme-primary);
   font-size: 13px;
   font-weight: 600;
   line-height: 24px;
@@ -173,19 +220,19 @@ uni-button::after {
 }
 
 .option--on {
-  border-color: #1f6f5b;
-  background: #f3faf7;
+  border-color: var(--theme-primary);
+  background: var(--theme-tint);
 }
 
 .option--on .option__key {
-  background: #1f6f5b;
+  background: var(--theme-primary);
   color: #ffffff;
 }
 
 .bottom-bar {
   padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
   background: #ffffff;
-  border-top: 1px solid #e7eeea;
+  border-top: 1px solid var(--theme-border);
 }
 
 @media (min-width: 760px) {
@@ -200,7 +247,7 @@ uni-button::after {
 .primary {
   height: 48px;
   line-height: 48px;
-  background: #1f6f5b;
+  background: var(--theme-primary);
   color: #ffffff;
   border-radius: 14px;
   font-weight: 600;
@@ -214,8 +261,8 @@ uni-button::after {
   flex: 1;
   height: 48px;
   line-height: 48px;
-  background: #e7f3ef;
-  color: #1f6f5b;
+  background: var(--theme-soft);
+  color: var(--theme-primary);
   border-radius: 14px;
   font-weight: 600;
 }
@@ -231,7 +278,7 @@ uni-button::after {
 }
 
 .link {
-  color: #1f6f5b;
+  color: var(--theme-primary);
   font-size: 14px;
   font-weight: 600;
   flex-shrink: 0;
@@ -242,7 +289,7 @@ uni-button::after {
   gap: 10px;
   align-items: flex-start;
   padding: 12px 0;
-  border-bottom: 1px solid #eef3f1;
+  border-bottom: 1px solid var(--theme-border);
 }
 
 .record:first-child {
@@ -259,7 +306,7 @@ uni-button::after {
   height: 8px;
   margin-top: 8px;
   border-radius: 4px;
-  background: #1f6f5b;
+  background: var(--theme-primary);
   flex-shrink: 0;
 }
 

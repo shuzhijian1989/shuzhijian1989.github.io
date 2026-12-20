@@ -1,7 +1,7 @@
 <template>
   <z-paging :refresher-enabled="false" :loading-more-enabled="false" :auto="false" :hide-empty-view="true">
     <template #top>
-      <uni-nav-bar :title="view.title || '微课'" :border="false" status-bar left-icon="left" background-color="#f4f7f5" color="#1c2430" @clickLeft="goBack" />
+      <uni-nav-bar :title="view.title || '微课'" :border="false" status-bar left-icon="left" background-color="var(--theme-bg)" color="var(--theme-ink)" @clickLeft="goBack" />
     </template>
     <view class="sheet player">
       <view v-if="errorMessage" class="card">{{ errorMessage }}</view>
@@ -146,13 +146,13 @@ onLoad((query) => {
 
 <style scoped>
 .player { max-width: 760px; margin: 0 auto; }
-.recap { padding-top: 14px; border-top: 1px solid #e7eeea; margin-top: 14px; }
+.recap { padding-top: 14px; border-top: 1px solid var(--theme-border); margin-top: 14px; }
 .feedback {
   margin-top: 12px;
   padding: 10px 12px;
   border-radius: 12px;
-  background: #f3faf7;
-  color: #1f6f5b;
+  background: var(--theme-tint);
+  color: var(--theme-ink);
   line-height: 1.5;
 }
 </style>

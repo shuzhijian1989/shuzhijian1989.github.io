@@ -53,3 +53,19 @@ Use case: identity-preserve. Refine this existing single square 2x2 robot growth
 
 Preserve the exact beautiful studio 3D render toy aesthetic and palette of the input. True transparent background only. No shadow on the ground, no words, letters, numbers, frames, or additional elements.
 ```
+
+## 女孩版小芽
+
+以原版两组角色图集为参考，使用内置 imagegen 绘制女孩版，再用 FFmpeg 按透明背景分格导出。与原版同名的八张图片位于 [girl](../src/static/robot/girl/)。后期三个阶段分别为机甲少女、星光卫士和天翼女神。选择形象时保留原有能量和成长进度。
+
+### 学步、捧齿轮、星章和飞行
+
+```text
+Use case: identity-preserve. Edit this square 2 by 2 transparent game sprite sheet into the GIRL version of the same sprout robot companion for a first grader. Preserve the four distinct poses, body proportions and exact grid order. Retain her glossy dark teal digital face, bright mint eyes and fresh green two-leaf sprout, cheerful kind expression. Replace the mint costume palette with polished pearl white, cherry blossom pink and lavender armor, warm rose gold ear cups and metallic trim, a 3D pink flower hair clip and a small satin bow at the base of her sprout. Clear readable girl robot silhouette. Delightful high-end 3D collectible toy with glossy surfaces, big specular highlights, gentle softbox lighting. Premium and playful. All-ages friendly, children’s learning app. TOP LEFT standing and waving hello. TOP RIGHT smiling while holding one yellow gear to her mouth in both hands. BOTTOM LEFT her lavender scarf and gold star medal, hand on hip. BOTTOM RIGHT royal golden princess tiara and small pink-white wings, both arms open wide. Exactly four figures. Same standing height, generous transparent padding. One full character centered within each of four equal cells, clear transparent margins all around and between figures. Entire leaves, hands, boots, wings all within their own cell. Genuine transparent alpha background only. No ground, shadows, extra objects, text, numbers, watermarks or frames.
+```
+
+### 奶嘴宝宝与三段机甲形态
+
+```text
+Use case: identity-preserve. Make the GIRL version of this 2 by 2 square game sprite sheet of four robot growth stages. Preserve body proportions and exact poses of the reference grid in this precise order. Retain her glossy dark teal digital face, bright mint eyes and green two-leaf sprout. Replace mint costume palette with polished pearl white, cherry blossom pink and lavender armor, warm rose gold ear cups and metallic trim. Add a small pink flower hair clip and satin bow near sprout. Delightful high-end 3D collectible toys with softbox lighting. TOP LEFT only: seated baby with big pink ring PACIFIER covering her mouth, white bib, tiny arms, pink booties sticking forward, flower near her sprout. TOP RIGHT: taller, slim 4-heads-high teen guardian in lavender and white armor, shining star chest, long legs, small rose bow and sprout. BOTTOM LEFT: powerful regal six-heads-high armored female mecha hero, broad ornate pauldrons and solid long boots, white with rose gold and pink metal. BOTTOM RIGHT: ultimate seven-heads-tall winged heroine, impressive rose gold segmented mechanical wings in white and pink with violet iridescent crystals, gold tiara, magnificent heavy armor and long legs, hero stance. Important: keep the bottom two heroic proportions, tall and imposing, small heads very different from the baby. All robots completely covered by toy armor. No weapons. No gendered body anatomy, only accessory and color changes. Exactly four figures, one centered in each quadrant of an invisible equal 2 by 2 square grid. Sufficient space between all characters to allow cropping individually. Complete leaves, hands, boots, wings all within their own cell. Genuine transparent alpha only. No ground, shadows, extra objects, text, numbers, watermarks or frames.
+```

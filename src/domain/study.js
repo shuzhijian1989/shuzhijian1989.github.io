@@ -1,6 +1,7 @@
-// 一年级练习和数学拓展各自判题。这里只汇总有时间的作答，不把期中分数换算成掌握度。
-import { createQuiz, gradeQuizAnswer, quizQuestions } from './midterm-quiz.js'
-import { findQuestion, practiceScope, questionBank, questionId } from './question-bank.js'
+// 同步练习和数学拓展各自判题。这里只汇总有时间的作答，不把期中分数换算成掌握度。
+import { createQuiz, gradeQuizAnswer } from './midterm-quiz.js'
+import { currentBank, findQuestion, practiceScope, questionId } from './question-bank.js'
+import { currentGrade } from './student.js'
 import { isSimilarQuizQuestion, quizWrongStats, saveQuizWrong } from './quiz-wrongs.js'
 import { challenge, feed, robotState } from './robot.js'
 import { deviceStorage } from './storage.js'
@@ -8,7 +9,6 @@ import { deviceStorage } from './storage.js'
 const KEY = 'study-rounds-v1'
 const dailyPlan = { 语文: 4, 数学: 3, 英语: 3 }
 export const dailyTotal = Object.values(dailyPlan).reduce((sum, count) => sum + count, 0)
-const dailyPool = [...quizQuestions, ...questionBank.filter(q => q.subject === '英语')]
 export const roundNames = { daily: '每日小练', midterm: '期中练习', curriculum: '考点练习', retry: '错题订正', similar: '举一反三' }
 export { questionId }
 
@@ -63,7 +63,8 @@ export function answerGate(cleared, key, { at = Date.now(), storage = deviceStor
     robot.tried = []
     robot.stars += 1 + bonus
     if (bonus) {
-      study.history.unshift({ id: 'gate-' + robot.cleared, at, text: `星星闯关 · 第 ${round} 轮闯过第 ${gate} 关` })
+      const prefix = currentGrade() === 2 ? '二年级 · ' : ''
+      study.history.unshift({ id: (prefix ? 'g2-' : '') + 'gate-' + robot.cleared, at, text: `${prefix}星星闯关 · 第 ${round} 轮闯过第 ${gate} 关` })
       study.history = study.history.slice(0, 100)
     }
   } else robot.tried.push(key)
@@ -99,6 +100,7 @@ export function savePictureStudy(pictures, { attempt, completion } = {}, storage
 
 /** 三科交替出题，同科不重复考点。英语每个考点只有一道题，优先复习同模块的其他题。 */
 function dailyQuestions(wrongs, attempts, random, previous = []) {
+  const dailyPool = currentBank().daily
   const lastSeen = new Map()
   const topicSeen = new Map()
   for (const { id, at } of attempts) {
@@ -138,7 +140,7 @@ function dailyQuestions(wrongs, attempts, random, previous = []) {
 }
 
 export function startRound(mode, id, study, wrongs, random = Math.random) {
-  if (mode === 'midterm') return createQuiz(random)
+  if (mode === 'midterm') return createQuiz(random, currentBank().exam)
   if (mode === 'daily') return dailyQuestions(wrongs, study.attempts, random)
   if (mode === 'curriculum') {
     const scope = practiceScope(id)
@@ -149,7 +151,7 @@ export function startRound(mode, id, study, wrongs, random = Math.random) {
   if (!question || !wrongs.some(item => item.id === id)) throw new Error('找不到这道错题')
   if (mode === 'retry') return [question]
   if (mode !== 'similar') throw new Error('请选择练习类型')
-  const pool = quizQuestions.filter(q => isSimilarQuizQuestion(question, q))
+  const pool = currentBank().questionBank.filter(q => isSimilarQuizQuestion(question, q))
   if (!pool.length) throw new Error('暂时没有同类题')
   const selected = []
   while (pool.length && selected.length < 3) {
@@ -159,7 +161,8 @@ export function startRound(mode, id, study, wrongs, random = Math.random) {
 }
 
 function roundKey(mode, id) {
-  return mode === 'curriculum' ? `curriculum/${id}` : mode
+  if (mode === 'curriculum') return `curriculum/${id}`
+  return currentGrade() === 2 ? 'g2/' + mode : mode
 }
 
 export function savedRound(study, mode, id) {
@@ -193,7 +196,8 @@ export function savedRound(study, mode, id) {
 export function saveAnswer(mode, order, records, { storage = deviceStorage, at = Date.now(), scopeId } = {}) {
   const study = readStudy(storage)
   const last = records.at(-1)
-  const previous = study.rounds.daily
+  const key = roundKey(mode, scopeId)
+  const previous = study.rounds[key]
   if (mode === 'daily' && previous?.at === at && previous.records.length === records.length &&
       previous.order[records.length - 1] === questionId(last)) return
   study.attempts.push({ id: questionId(last), correct: last.score === last.full, at })
@@ -203,7 +207,6 @@ export function saveAnswer(mode, order, records, { storage = deviceStorage, at =
     study.pointResults ||= {}
     study.pointResults[q.pointId] = last.score === last.full
   }
-  const key = roundKey(mode, scopeId)
   if (mode === 'curriculum' && records.length === order.length) {
     delete study.rounds[key]
   } else if (mode === 'midterm' || mode === 'daily' || mode === 'curriculum') {
@@ -218,14 +221,15 @@ export function saveAnswer(mode, order, records, { storage = deviceStorage, at =
       if (robot.dailyAt < dayStart(at)) {
         robot.dailyAt = at
         robot.stars += 5
-        study.rounds.daily.starsEarned = 5
+        study.rounds[key].starsEarned = 5
       }
       study.robot = robot
     }
     const score = records.reduce((sum, r) => sum + r.score, 0)
     const total = records.reduce((sum, r) => sum + r.full, 0)
     const label = mode === 'curriculum' ? `${last.subject} · ${practiceScope(scopeId).title}` : roundNames[mode]
-    study.history.unshift({ id: 'quiz-' + at, at, text: `${label} · ${score} / ${total} 分` })
+    const prefix = currentGrade() === 2 ? '二年级 · ' : ''
+    study.history.unshift({ id: 'quiz-' + at, at, text: `${prefix}${label} · ${score} / ${total} 分` })
     study.history = study.history.slice(0, 100)
   }
   storage.setStorageSync(KEY, JSON.stringify(study))

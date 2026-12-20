@@ -1,7 +1,7 @@
 <template>
   <z-paging :refresher-enabled="false" :loading-more-enabled="false" :auto="false" :hide-empty-view="true">
     <template #top>
-      <uni-nav-bar title="数学拓展练习" :border="false" status-bar left-icon="left" background-color="#f4f7f5" color="#1c2430" @clickLeft="goBack" />
+      <uni-nav-bar title="数学拓展练习" :border="false" status-bar left-icon="left" background-color="var(--theme-bg)" color="var(--theme-ink)" @clickLeft="goBack" />
     </template>
     <view class="sheet practice">
       <view class="card" v-if="errorMessage">
@@ -147,7 +147,7 @@ onShow(() => { startedAt.value = Date.now() })
 
 <style scoped>
 .practice { max-width: 760px; margin: 0 auto; }
-.review { padding-top: 14px; border-top: 1px solid #e7eeea; margin-top: 14px; }
+.review { padding-top: 14px; border-top: 1px solid var(--theme-border); margin-top: 14px; }
 .result-score {
   margin-top: 8px;
   font-size: 28px;

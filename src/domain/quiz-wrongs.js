@@ -3,7 +3,9 @@ import { deviceStorage } from './storage.js'
 const KEY = 'midterm-quiz-wrongs-v1'
 
 export function clearQuizWrongs(storage = deviceStorage) {
-  storage.removeStorageSync(KEY)
+  // “清空本地学习记录”同时清除该同学两个年级的错题。
+  storage.removeStorageSync(KEY, 1)
+  storage.removeStorageSync(KEY, 2)
 }
 
 /** 使用数值坐标生成只读笔迹预览。 */

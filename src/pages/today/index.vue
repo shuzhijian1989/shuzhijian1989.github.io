@@ -1,7 +1,13 @@
 <template>
   <view class="home">
     <view class="row welcome">
-      <view class="hello"><image src="/static/study/sun.svg" />舒琛柯，你好！</view>
+      <view class="hello">
+        <image src="/static/study/sun.svg" />
+        <view class="greeting">
+          <view class="greeting-name">{{ student?.name || '同学' }}，你好！</view>
+          <view class="greeting-class">{{ classLabel }}</view>
+        </view>
+      </view>
       <text class="date">{{ dateText }}</text>
     </view>
     <view class="dashboard">
@@ -10,10 +16,10 @@
           <image class="spark star-left" src="/static/robot/star.svg" mode="aspectFit" />
           <image class="spark star-right" src="/static/robot/star.svg" mode="aspectFit" />
           <image class="buddy-art" :src="portrait(growth(robot.energy).pose)" mode="aspectFit" />
-          <view class="buddy-label"><image src="/static/robot/star.svg" />{{ robot.stars }} · 喂小芽 <uni-icons type="right" color="#166c58" size="12" /></view>
+          <view class="buddy-label"><image src="/static/robot/star.svg" />{{ robot.stars }} · 喂小芽 <uni-icons type="right" color="var(--theme-primary)" size="12" /></view>
         </button>
         <view class="hero-copy">
-          <view class="tag"><uni-icons type="star-filled" size="14" color="#138566" /> 今日推荐</view>
+          <view class="tag"><uni-icons type="star-filled" size="14" color="var(--theme-primary)" /> 今日推荐</view>
           <view class="hero-title">每日小练</view>
           <view class="hero-info">{{ dailyInfo }}</view>
           <button class="start" @click="openQuiz('daily')">{{ dailyLabel }} <uni-icons type="arrowthinright" color="#fff" size="21" /></button>
@@ -27,7 +33,7 @@
       <view class="panel plan">
         <view class="row">
           <text class="title">学习计划</text>
-          <button class="more" @click="open('/pages/mine/records')">学习记录 <uni-icons type="right" color="#1f6f5b" size="14" /></button>
+          <button class="more" @click="open('/pages/mine/records')">学习记录 <uni-icons type="right" color="var(--theme-primary)" size="14" /></button>
         </view>
         <view v-for="entry in plan" :key="entry.key" class="task" @click="entry.action()">
           <view class="task-mark" :class="entry.key"><image :src="asset(entry.key)" mode="aspectFit" /></view>
@@ -64,6 +70,7 @@
 import { computed } from 'vue'
 import { dailyTotal, dayStart } from '@/domain/study.js'
 import { growth, portrait, robotState } from '@/domain/robot.js'
+import { classLabel, gradeName, student } from '@/domain/student.js'
 import { useStudySummary } from '@/store/summary.js'
 import { openTask } from '@/pages/precision/navigation.js'
 
@@ -95,7 +102,7 @@ const plan = computed(() => {
   return [
     {
       key: 'book', name: '同步题库',
-      description: '一年级上 · 语文、数学、英语',
+      description: gradeName.value + '上 · 语文、数学、英语',
       label: '选考点', action: () => open('/pages/mine/textbook')
     },
     {
@@ -107,7 +114,7 @@ const plan = computed(() => {
     },
     {
       key: 'exam', name: '期中练习',
-      description: !exam ? '一年级语文、数学各 20 题' : exam.finished
+      description: !exam ? gradeName.value + '语文、数学各 20 题' : exam.finished
         ? `上次得分 ${exam.records.reduce((sum, r) => sum + r.score, 0)} / 200` : `已答 ${exam.records.length} / 40 题`,
       label: exam ? exam.finished ? '看成绩' : '继续练' : '去练习',
       action: () => openQuiz('midterm')
@@ -137,45 +144,48 @@ function openQuiz(mode) {
 .home { max-width: 1100px; margin: auto; padding: calc(24px + var(--status-bar-height)) 28px 28px; }
 .welcome { padding: 4px 0 22px; }
 .hello, .start, .more, .tag, .task, .task-mark, .tool { display: flex; align-items: center; }
-.hello { gap: 10px; font-size: 24px; font-weight: 700; color: #1b3935; }
-.hello image { width: 34px; height: 34px; }
-.date { font-size: 15px; color: #607671; white-space: pre; }
+.hello { gap: 10px; font-size: 24px; font-weight: 700; color: var(--theme-ink); }
+.hello image { width: 34px; height: 34px; flex-shrink: 0; }
+.hello, .greeting { min-width: 0; }
+.greeting-name, .greeting-class { white-space: nowrap; text-overflow: ellipsis; overflow: hidden; }
+.greeting-class { font-size: 14px; color: var(--theme-muted); font-weight: 400; }
+.date { font-size: 15px; color: var(--theme-muted); white-space: pre; }
 .dashboard { display: grid; grid-template-columns: minmax(0, 1.85fr) minmax(310px, 1fr); gap: 20px; }
-.panel { padding: 22px 24px; background: white; border: 1px solid #e7efec; border-radius: 22px; box-shadow: 0 5px 16px rgba(36, 75, 57, .035); }
+.panel { padding: 22px 24px; background: white; border: 1px solid var(--theme-border); border-radius: 22px; box-shadow: 0 5px 16px rgba(36, 75, 57, .035); }
 .hero {
   position: relative; overflow: hidden; border-radius: 24px;
-  background: radial-gradient(ellipse 60% 140% at 13% 10%, #e0faea 5%, transparent 100%),
-    linear-gradient(112deg, #c2f5dd, #8de0ce 95%);
+  background: radial-gradient(ellipse 60% 140% at 13% 10%, var(--theme-soft) 5%, transparent 100%),
+    linear-gradient(112deg, var(--theme-end), var(--theme-hero) 95%);
 }
 .hero::before, .hero::after { position: absolute; content: ''; width: 88%; height: 56%; bottom: -36%; background: rgba(255,255,255,.24); border-radius: 50%; transform: rotate(-11deg); right: -19%; }
 .hero::after { height: 85%; bottom: -70%; left: -30%; transform: rotate(9deg); }
 .hero-copy { position: relative; z-index: 1; width: 57%; padding: 29px 0 28px 36px; box-sizing: border-box; }
-.tag { background: rgba(255,255,255,.7); width: max-content; padding: 4px 11px; color: #12725a; border-radius: 20px; font-size: 13px; font-weight: 600; gap: 4px; }
-.hero-title { font-size: 38px; color: #123f39; line-height: 1.35; margin: 12px 0 4px; font-weight: 800; letter-spacing: 1px; }
-.hero-info { font-size: 16px; color: #33665a; line-height: 1.6; }
+.tag { background: rgba(255,255,255,.7); width: max-content; padding: 4px 11px; color: var(--theme-primary); border-radius: 20px; font-size: 13px; font-weight: 600; gap: 4px; }
+.hero-title { font-size: 38px; color: var(--theme-ink); line-height: 1.35; margin: 12px 0 4px; font-weight: 800; letter-spacing: 1px; }
+.hero-info { font-size: 16px; color: var(--theme-ink); line-height: 1.6; }
 .buddy { display: flex; flex-direction: column; align-items: center; justify-content: center; position: absolute; z-index: 2; width: 45%; height: 96%; right: 1%; top: 1%; padding: 0; margin: 0; background: transparent; }
 .buddy-art { width: 100%; height: calc(100% - 32px); }
 .buddy::before { position: absolute; content: ''; width: 100%; height: 92%; top: 0; background: radial-gradient(ellipse,#eefff6ab,transparent 68%); }
 .spark { position: absolute; height: 12%; }
 .star-left { width: 10%; left: 14%; top: 48%; transform: rotate(-13deg); }
 .star-right { width: 8%; right: 16%; top: 14%; transform: rotate(17deg); }
-.buddy-label { display: flex; align-items: center; justify-content: center; gap: 4px; padding: 1px 10px; line-height: 26px; color: #166c58; background: #ffffffec; border-radius: 22px; font-weight: 600; font-size: 13px; box-shadow: 0 3px 7px #13654b15; }
+.buddy-label { display: flex; align-items: center; justify-content: center; gap: 4px; padding: 1px 10px; line-height: 26px; color: var(--theme-primary); background: #ffffffec; border-radius: 22px; font-weight: 600; font-size: 13px; box-shadow: 0 3px 7px var(--theme-shadow); }
 .buddy-label image { width: 17px; height: 17px; }
-.start { background: #107760; color: #fff; margin: 24px 0 0; width: fit-content; height: 48px; font-weight: 600; gap: 18px; border-radius: 16px; padding: 0 22px; box-shadow: 0 6px 12px #1b85682e; }
+.start { background: var(--theme-primary); color: #fff; margin: 24px 0 0; width: fit-content; height: 48px; font-weight: 600; gap: 18px; border-radius: 16px; padding: 0 22px; box-shadow: 0 6px 12px var(--theme-shadow); }
 .plan { padding-bottom: 8px; }
-.more { margin: 0; gap: 2px; padding: 0; background: transparent; line-height: 28px; color: #1f6f5b; font-size: 14px; }
+.more { margin: 0; gap: 2px; padding: 0; background: transparent; line-height: 28px; color: var(--theme-primary); font-size: 14px; }
 .task { gap: 14px; min-height: 74px; cursor: pointer; }
-.task + .task { border-top: 1px solid #edf2f0; }
+.task + .task { border-top: 1px solid var(--theme-border); }
 .task-mark { justify-content: center; width: 54px; height: 54px; border-radius: 17px; flex-shrink: 0; }
 .task-mark image { width: 36px; height: 36px; }
-.precision, .lesson { background: #e9f9f2; }
+.precision, .lesson { background: var(--theme-soft); }
 .exam, .report { background: #edf5ff; }
 .review, .paper { background: #fff5e5; }
 .teacher, .book { background: #f3f0ff; }
 .task-content { flex: 1; }
 .task-name { font-size: 17px; font-weight: 600; }
-.description { font-size: 14px; color: #637673; margin-top: 3px; }
-.task-btn { margin: 0; line-height: 38px; font-size: 15px; font-weight: 600; color: #126f59; background: #e7f6f0; padding: 0 18px; border-radius: 14px; }
+.description { font-size: 14px; color: var(--theme-muted); margin-top: 3px; }
+.task-btn { margin: 0; line-height: 38px; font-size: 15px; font-weight: 600; color: var(--theme-primary); background: var(--theme-soft); padding: 0 18px; border-radius: 14px; }
 .toolbox { display: flex; flex-direction: column; gap: 16px; }
 .picture-link { display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 12px; background: linear-gradient(105deg, #fff3d2, #ffe5bd); border-radius: 16px; text-align: left; }
 .picture-link image { width: 54px; height: 58px; mix-blend-mode: multiply; }
@@ -183,7 +193,7 @@ function openQuiz(mode) {
 .picture-note { font-size: 13px; color: #83511c; font-weight: 400; }
 .play { width: 29px; height: 29px; background: #ffffffb8; border-radius: 50%; display: grid; place-items: center; }
 .tools { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; flex: 1; }
-.tool { flex-direction: column; gap: 7px; justify-content: center; border-radius: 16px; margin: 0; padding: 10px 0; color: #233c39; font-size: 16px; font-weight: 600; line-height: 1.5; }
+.tool { flex-direction: column; gap: 7px; justify-content: center; border-radius: 16px; margin: 0; padding: 10px 0; color: var(--theme-ink); font-size: 16px; font-weight: 600; line-height: 1.5; }
 .tool image { width: 43px; height: 43px; }
 @media (hover:hover) {
   .tool:hover, .task:hover .task-btn, .start:hover { filter: brightness(.96); }

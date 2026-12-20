@@ -1,10 +1,11 @@
 <template>
   <z-paging :auto="false" :loading-more-enabled="false" :refresher-enabled="false" :hide-empty-view="true">
     <template #top>
-      <uni-nav-bar title="数学拓展掌握度" :border="false" status-bar left-icon="left" background-color="#f4f7f5" color="#1c2430" @clickLeft="goBack" />
+      <uni-nav-bar title="数学拓展掌握度" :border="false" status-bar left-icon="left" background-color="var(--theme-bg)" color="var(--theme-ink)" @clickLeft="goBack" />
     </template>
     <view class="sheet">
       <view class="card">
+        <view class="eyebrow">{{ student?.name }} · {{ classLabel }}</view>
         <view class="title">时间与周长</view>
         <view class="muted intro">掌握度由数学拓展的作答情况、题目难度和用时计算。连续一组 3 题全对，也会标为已掌握。</view>
         <button class="primary" @click="openPrecision">{{ store.diagnostic?.finished ? '查看学习路径' : '去精准学' }}</button>
@@ -24,6 +25,7 @@
 
 <script setup>
 import { useLearningStore } from '@/store/learning.js'
+import { student, classLabel } from '@/domain/student.js'
 import { statusTone } from '@/status-tone.js'
 import { goBack } from '@/pages/precision/navigation.js'
 

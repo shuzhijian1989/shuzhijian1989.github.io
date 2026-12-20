@@ -1,7 +1,7 @@
 <template>
   <z-paging :refresher-enabled="false" :loading-more-enabled="false" :auto="false" :hide-empty-view="true">
     <template #top>
-      <uni-nav-bar title="诊断结果" :border="false" status-bar left-icon="left" background-color="#f4f7f5" color="#1c2430" @clickLeft="goBack" />
+      <uni-nav-bar title="诊断结果" :border="false" status-bar left-icon="left" background-color="var(--theme-bg)" color="var(--theme-ink)" @clickLeft="goBack" />
     </template>
     <view class="sheet result">
       <view v-if="!store.diagnostic?.finished" class="card">
@@ -90,12 +90,12 @@ function goToday() {
 .headline { font-size: 21px; font-weight: 700; }
 .info { margin-top: 8px; }
 .step { display: flex; align-items: center; gap: 10px; margin-top: 12px; padding: 4px 0; }
-.number { width: 26px; height: 26px; line-height: 26px; text-align: center; border-radius: 50%; background: #f1f5f3; color: #667085; flex-shrink: 0; font-size: 13px; }
+.number { width: 26px; height: 26px; line-height: 26px; text-align: center; border-radius: 50%; background: var(--theme-tint); color: var(--theme-muted); flex-shrink: 0; font-size: 13px; }
 .name { flex: 1; min-width: 0; }
 .active { cursor: pointer; }
-.active .number { background: #1f6f5b; color: #fff; }
-.active .name { color: #1f6f5b; font-weight: 600; }
-.weak { padding: 12px 0; border-top: 1px solid #e7eeea; }
+.active .number { background: var(--theme-primary); color: #fff; }
+.active .name { color: var(--theme-ink); font-weight: 600; }
+.weak { padding: 12px 0; border-top: 1px solid var(--theme-border); }
 @media (max-width: 355px) {
   .headline { font-size: 18px; }
   .detail .card:last-child { padding-inline: 3px; }

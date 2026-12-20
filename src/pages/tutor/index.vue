@@ -1,13 +1,13 @@
 <template>
   <z-paging ref="paging" :auto="false" :refresher-enabled="false" :loading-more-enabled="false" :hide-empty-view="true">
     <template #top>
-      <uni-nav-bar title="问老师" left-icon="left" :border="false" status-bar background-color="#f4f7f5" color="#1c2430" @clickLeft="goBack" />
+      <uni-nav-bar title="问老师" left-icon="left" :border="false" status-bar background-color="var(--theme-bg)" color="var(--theme-ink)" @clickLeft="goBack" />
       <view v-if="question" class="sheet current">
         <view class="card">
           <view class="row">
             <text class="subject">{{ question.isVariant ? '同类练习' : '本地题库' }} · {{ question.topic }}</text>
             <button class="change" @click="send('换一道题')">
-              <uni-icons type="loop" color="#1f6f5b" size="18" /> 换一题
+              <uni-icons type="loop" color="var(--theme-ink)" size="18" /> 换一题
             </button>
           </view>
           <view class="title">{{ question.stem }}</view>
@@ -29,7 +29,7 @@
           <button v-for="example in tutorExamples" :key="example.id" class="example" @click="choose(example.id)">
             <view class="row">
               <text class="subject">{{ example.topic }}</text>
-              <uni-icons type="right" color="#1f6f5b" size="16" />
+              <uni-icons type="right" color="var(--theme-ink)" size="16" />
             </view>
             <view class="example-text">{{ example.stem }}</view>
           </button>
@@ -130,7 +130,7 @@ onShow(() => {
 .current { padding-bottom: 10px; }
 .current .card { margin-top: 4px; padding-top: 8px; }
 .subject, .change, .tool {
-  color: #1f6f5b;
+  color: var(--theme-ink);
   font-size: 14px;
   font-weight: 600;
 }
@@ -159,7 +159,7 @@ onShow(() => {
 .example {
   margin: 0;
   padding: 14px;
-  border: 1px solid #e0ebe5;
+  border: 1px solid var(--theme-border);
   border-radius: 16px;
   color: #1c2430;
   background: #fff;
@@ -168,7 +168,7 @@ onShow(() => {
   line-height: 1.5;
 }
 .example-text { margin-top: 8px; }
-.example:active, .tool:active { background: #e7f3ef; }
+.example:active, .tool:active { background: var(--theme-soft); }
 .bubble-wrap {
   display: flex;
   gap: 8px;
@@ -184,12 +184,12 @@ onShow(() => {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   background: #fff;
-  border: 1px solid #e7eeea;
+  border: 1px solid var(--theme-border);
 }
 .student { justify-content: flex-end; }
 .student .bubble {
-  background: #1f6f5b;
-  border-color: #1f6f5b;
+  background: var(--theme-primary);
+  border-color: var(--theme-primary);
   color: #fff;
   border-radius: 16px 16px 4px 16px;
 }
@@ -200,14 +200,14 @@ onShow(() => {
   padding: 0 14px;
   line-height: 38px;
   border-radius: 12px;
-  background: #edf6f1;
+  background: var(--theme-tint);
 }
 .input {
   flex: 1;
   min-width: 0;
   height: 46px;
   padding: 0 12px;
-  background: #f4f7f5;
+  background: var(--theme-bg);
   border-radius: 12px;
   font-size: 16px;
 }

@@ -1,7 +1,7 @@
 <template>
   <z-paging :refresher-enabled="false" :loading-more-enabled="false" :auto="false" :hide-empty-view="true">
     <template #top>
-      <uni-nav-bar title="错题库" :border="false" status-bar background-color="#f4f7f5" color="#1c2430" />
+      <uni-nav-bar title="错题库" :border="false" status-bar background-color="var(--theme-bg)" color="var(--theme-ink)" />
     </template>
     <view class="sheet">
       <view v-if="loadError" class="card muted">暂时无法读取练习错题。请检查本机存储后再试。</view>
@@ -43,7 +43,7 @@
 
           <view v-for="item in shownQuiz" :key="item.id" class="card">
             <view class="row">
-              <text class="muted">一年级{{ item.subject }} · {{ item.topic }} · 错 {{ item.mistakes }} 次</text>
+              <text class="muted">{{ gradeName }}{{ item.subject }} · {{ item.topic }} · 错 {{ item.mistakes }} 次</text>
               <text class="status" :class="item.corrected ? 'is-done' : 'is-weak'">{{ item.corrected ? '已订正' : '待订正' }}</text>
             </view>
             <view v-if="item.question?.unit" class="muted prompt">{{ item.question.unit }} · {{ item.question.module }}</view>
@@ -56,7 +56,7 @@
             </view>
             <button class="link flat" :aria-expanded="expanded === item.id" @click="expanded = expanded === item.id ? '' : item.id">
               {{ expanded === item.id ? '收起解析' : '查看解析' }}
-              <uni-icons :type="expanded === item.id ? 'arrow-up' : 'arrow-down'" size="14" color="#1f6f5b" />
+              <uni-icons :type="expanded === item.id ? 'arrow-up' : 'arrow-down'" size="14" color="var(--theme-primary)" />
             </button>
             <view v-if="expanded === item.id" class="details">
               <view class="muted">上次错答 · {{ item.score }} / {{ item.full }} 分</view>
@@ -74,7 +74,7 @@
         </view>
       </template>
       <view v-else-if="!loadError" class="card empty">
-        <view class="mark"><uni-icons type="compose" size="34" color="#1f6f5b" /></view>
+        <view class="mark"><uni-icons type="compose" size="34" color="var(--theme-primary)" /></view>
         <view class="title">还没有错题</view>
         <view class="muted">做错的题会自动收在这里，方便你看解析、订正和练习同类题。</view>
         <button class="primary" @click="goToday">去今日学</button>
@@ -87,7 +87,8 @@
 import { onShow } from '@dcloudio/uni-app'
 import { computed, ref } from 'vue'
 import { useLearningStore } from '@/store/learning.js'
-import { questionBank } from '@/domain/question-bank.js'
+import { currentBank } from '@/domain/question-bank.js'
+import { gradeName } from '@/domain/student.js'
 import { handwritingPreview, isSimilarQuizQuestion, quizWrongStats, readQuizWrongs } from '@/domain/quiz-wrongs.js'
 
 const store = useLearningStore()
@@ -126,6 +127,7 @@ const shownGroups = computed(() => groups.value
 
 const shownQuiz = computed(() => quiz.value.filter(matchesStatus).map(item => {
   // 根据固定题号还原图意和选项，兼容旧错题里没有这些字段的情况。
+  const { questionBank } = currentBank()
   const question = questionBank.find(q => q.subject === item.subject && q.no === item.no)
   return { ...item, question, hasSimilar: question && questionBank.some(q => isSimilarQuizQuestion(question, q)) }
 }))
@@ -181,21 +183,21 @@ function goToday() {
   font-size: 14px;
   line-height: 42px;
 }
-.subject { flex: 1; line-height: 38px; border-radius: 12px; color: #52645e; background: #f4f7f5; }
+.subject { flex: 1; line-height: 38px; border-radius: 12px; color: var(--theme-muted); background: var(--theme-tint); }
 .subject:first-child { flex: 1.4; }
-.subject.chosen { background: #1f6f5b; color: white; font-weight: 600; }
+.subject.chosen { background: var(--theme-primary); color: white; font-weight: 600; }
 .states { margin-top: 6px; }
-.state { flex: 1; line-height: 46px; color: #667085; border-bottom: 3px solid transparent; }
-.state.selected { border-color: #1f6f5b; color: #1f6f5b; font-weight: 600; }
-.flat { display: flex; align-items: center; gap: 4px; width: max-content; color: #1f6f5b; }
+.state { flex: 1; line-height: 46px; color: var(--theme-muted); border-bottom: 3px solid transparent; }
+.state.selected { border-color: var(--theme-primary); color: var(--theme-ink); font-weight: 600; }
+.flat { display: flex; align-items: center; gap: 4px; width: max-content; color: var(--theme-ink); }
 .wrong-list { overflow-wrap: anywhere; }
 .wrong-list .card { min-width: 0; }
 .prompt { margin-top: 12px; }
 .choices { display: flex; flex-wrap: wrap; gap: 4px 18px; margin-top: 8px; }
-.details { padding: 12px; margin-bottom: 12px; border-radius: 12px; background: #f4f7f5; line-height: 1.65; }
+.details { padding: 12px; margin-bottom: 12px; border-radius: 12px; background: var(--theme-tint); line-height: 1.65; }
 .ink { display: block; width: 100%; max-width: 320px; margin-top: 8px; background: #fff; border-radius: 10px; }
-.solution { margin-top: 10px; color: #1f6f5b; font-weight: 600; }
-.group-item { border-top: 1px solid #e7eeea; margin-top: 10px; padding-top: 12px; }
+.solution { margin-top: 10px; color: var(--theme-ink); font-weight: 600; }
+.group-item { border-top: 1px solid var(--theme-border); margin-top: 10px; padding-top: 12px; }
 .group-item + .group-item { margin-top: 0; }
 .tip { margin: 4px 0 12px; }
 .empty { padding: 32px 20px; text-align: center; }
@@ -208,7 +210,7 @@ function goToday() {
   width: 64px;
   height: 64px;
   margin: 0 auto 16px;
-  background: #e7f3ef;
+  background: var(--theme-soft);
   border-radius: 22px;
 }
 @media (min-width: 760px) {

@@ -16,6 +16,12 @@ export default {
       id: 'en-u1',
       title: 'Unit 1 Hello!',
       lessons: ['见面问好', '互相认识', '挥手道别'],
+      lesson: {
+        title: '问好和自我介绍',
+        explain: '小兔见到米娅，挥手说“Hi, Mia!” 米娅指着自己说“I’m Mia.” 同一个名字，放在 Hi 后面是在叫朋友，放在 I’m 后面是在介绍自己。',
+        ask: '你叫可可（Keke），新朋友想知道你的名字，你会怎么说？',
+        answer: 'I’m Keke. 指指自己，说完 I’m 就接上自己的名字。'
+      },
       points: [
         {
           id: 'en-u1-01', module: '情景对话', name: '初次打招呼',
@@ -71,6 +77,12 @@ export default {
       id: 'en-u2',
       title: 'Unit 2 My first class',
       lessons: ['早晨的问候', '认识书和铅笔', '看懂课堂指令'],
+      lesson: {
+        title: '听动作，找物品',
+        explain: '老师说“Show me your book.” 听到 Show me，准备拿东西给老师看。听到最后的 book，就知道该举起书了。',
+        ask: '小熊说“Show me your bag.” 你会拿什么给它看？',
+        answer: '拿我的书包给小熊看。动作没变，最后一个词换成了 bag。'
+      },
       points: [
         {
           id: 'en-u2-01', module: '情景对话', name: '早晨问好',
@@ -126,6 +138,12 @@ export default {
       id: 'en-u3',
       title: 'Unit 3 Look, listen and learn',
       lessons: ['看与听', '跟说和读书', '描述课堂活动'],
+      lesson: {
+        title: '像回声一样跟着说',
+        explain: '听到 Say after me，先等老师说完。老师说“Say after me. Good morning!” 你就像回声一样，只跟着说后面的问候语。',
+        ask: '小老师说“Say after me. Bye, Max!” 你跟着说哪一句？',
+        answer: 'Bye, Max! 前一句是请你跟读，跟着说后一句就好。'
+      },
       points: [
         {
           id: 'en-u3-01', module: '课堂指令', name: '找到要看的对象',
@@ -181,6 +199,12 @@ export default {
       id: 'en-u4',
       title: 'Unit 4 Ready for school',
       lessons: ['整理上学物品', '介绍自己的物品', '出发前的准备'],
+      lesson: {
+        title: '介绍我的文具',
+        explain: '拿起自己的铅笔，说“This is my pencil.” 这里的 my 是“我的”。换一样东西介绍时，保留 This is my，换掉后面的物品名。',
+        ask: '你拿起自己的笔盒（pencil case），可以怎样介绍？',
+        answer: 'This is my pencil case. 在 my 后面把笔盒的名字完整说出来。'
+      },
       points: [
         {
           id: 'en-u4-01', module: '核心词汇', name: '认识随身水瓶',
@@ -236,6 +260,12 @@ export default {
       id: 'en-u5',
       title: 'Unit 5 People around me',
       lessons: ['家庭称谓', '老师与同学', '看照片介绍人物', '表达对家人的爱'],
+      lesson: {
+        title: '说说礼物送给谁',
+        explain: '小鹿画了一幅画，递给爸爸时说“This is for you.” 这里的 for 是“给”，后面的 you 是“你”。小鹿正对着爸爸说话，画就送给了爸爸。',
+        ask: '小鹿拿着一朵花，对妈妈说“This is for you.” 花送给了谁？',
+        answer: '送给了妈妈。听到 you，看看小鹿正在对谁说话。'
+      },
       points: [
         {
           id: 'en-u5-01', module: '核心词汇', name: '分清父母的称呼',
@@ -299,6 +329,12 @@ export default {
       id: 'en-u6',
       title: 'Revision A robot show',
       lessons: ['相约看展', '与机器人互动', '介绍朋友和家人'],
+      lesson: {
+        title: '邀请机器人一起玩',
+        explain: '在展台前，朵朵想和机器人一起读书。她说“Let’s read!” 用 Let’s 邀请伙伴一起做事，后面再说想做的动作。',
+        ask: '唱歌可以说 sing。你想邀请机器人一起唱歌，怎么说？',
+        answer: 'Let’s sing! 先用 Let’s 发出邀请，再接上唱歌的动作 sing。'
+      },
       points: [
         {
           id: 'en-u6-01', module: '综合运用', name: '读懂一起出发的提议',

@@ -7,16 +7,16 @@
         status-bar
         left-icon="left"
         :right-text="answerText"
-        background-color="#f4f7f5"
-        color="#1c2430"
+        background-color="var(--theme-bg)"
+        color="var(--theme-ink)"
         @clickLeft="goBack"
         @clickRight="toggleAnswer"
       />
       <view class="paper-nav">
         <button v-for="(page, i) in paper.pages" :key="page.subject" class="subject-link" @click="openDirectory(i)">
-          <uni-icons class="list-icon" type="list" size="18" color="#1f6f5b" />
+          <uni-icons class="list-icon" type="list" size="18" color="var(--theme-primary)" />
           <text>{{ page.subject }}<text class="section-count"> · {{ page.sections.length }} 大题</text></text>
-          <uni-icons type="down" size="13" color="#1f6f5b" />
+          <uni-icons type="down" size="13" color="var(--theme-primary)" />
         </button>
       </view>
     </template>
@@ -26,8 +26,8 @@
         <text class="paper-sub">{{ page.subject }}</text>
         <view v-if="page.subtitle" class="subtitle">{{ page.subtitle }}</view>
         <view class="name-row">
-          <text>姓名________</text>
-          <text>班级________</text>
+          <text>姓名　{{ student?.name }}</text>
+          <text>班级　{{ classLabel }}</text>
         </view>
         <view v-for="(section, sectionIndex) in page.sections" :key="section.title" :id="'section-' + pageIndex + '-' + sectionIndex" class="block">
           <text class="block-title">{{ section.title }}</text>
@@ -39,7 +39,7 @@
             <view v-if="item.audio" class="row listening">
               <text class="stem">{{ item.stem }}</text>
               <button class="play-audio" :class="{ playing: speaking === item.audio }" @click="playAudio(item.audio, [item.audio])">
-                <uni-icons type="sound-filled" size="19" :color="speaking === item.audio ? '#ffffff' : '#15745c'" />
+                <uni-icons type="sound-filled" size="19" :color="speaking === item.audio ? '#ffffff' : 'var(--theme-primary)'" />
                 {{ speaking === item.audio ? '正在播放' : '听一听' }}
               </button>
             </view>
@@ -85,7 +85,8 @@
 </template>
 
 <script setup>
-import { midtermPaper } from '@/domain/midterm-paper.js'
+import { paperForGrade } from '@/domain/midterm-paper.js'
+import { student, currentGrade, classLabel } from '@/domain/student.js'
 import { computed, nextTick, ref } from 'vue'
 import { onLoad, onReady } from '@dcloudio/uni-app'
 import { useEnglishAudio } from '@/pages/english/useEnglishAudio.js'
@@ -93,7 +94,7 @@ import { goBack } from '@/pages/precision/navigation.js'
 
 defineOptions({ inheritAttrs: false })
 
-const paper = midtermPaper
+const paper = paperForGrade(currentGrade())
 const paging = ref(null)
 const directory = ref(null)
 const pageNumber = ref(0)
@@ -140,7 +141,7 @@ function toggleAnswer() {
 <style scoped>
 .paper-nav, .directory { max-width: 880px; margin: 0 auto; padding: 4px 16px 8px; box-sizing: border-box; }
 .paper-nav { display: flex; width: 100%; gap: 8px; }
-.subject-link { display: flex; flex: 1; align-items: center; justify-content: center; gap: 6px; background: #e3f2eb; color: #1f6f5b; border-radius: 12px; font-size: 15px; line-height: 40px; font-weight: 600; white-space: nowrap; padding: 0 8px; }
+.subject-link { display: flex; flex: 1; align-items: center; justify-content: center; gap: 6px; background: var(--theme-soft); color: var(--theme-ink); border-radius: 12px; font-size: 15px; line-height: 40px; font-weight: 600; white-space: nowrap; padding: 0 8px; }
 @media (max-width: 579px) {
   .subject-link { font-size: 14px; gap: 4px; padding: 0 4px; }
   .list-icon { display: none; }
@@ -151,26 +152,26 @@ function toggleAnswer() {
 }
 .directory { padding-bottom: 14px; }
 .chapter-list { max-height: 65vh; }
-.chapter, .close { background: transparent; padding: 0; margin: 0; color: #203e36; }
-.chapter { text-align: left; border-top: 1px solid #e8efeb; padding-block: 11px; line-height: 1.55; border-radius: 0; }
-.chapter:first-child { color: #1f6f5b; }
+.chapter, .close { background: transparent; padding: 0; margin: 0; color: var(--theme-ink); }
+.chapter { text-align: left; border-top: 1px solid var(--theme-border); padding-block: 11px; line-height: 1.55; border-radius: 0; }
+.chapter:first-child { color: var(--theme-primary); }
 .close { width: 44px; }
-.passage { padding: 12px; background: #f4f8f6; margin-top: 10px; border-radius: 12px; font-size: 17px; line-height: 1.9; text-indent: 2em; }
+.passage { padding: 12px; background: var(--theme-tint); margin-top: 10px; border-radius: 12px; font-size: 17px; line-height: 1.9; text-indent: 2em; }
 .english .block { font-family: Arial, "PingFang SC", "Microsoft YaHei", sans-serif; }
 .dialogue { text-indent: 0; }
-.subtitle { color: #667085; text-align: center; margin-top: 6px; font-size: 14px; }
+.subtitle { color: var(--theme-muted); text-align: center; margin-top: 6px; font-size: 14px; }
 .listening { max-width: 430px; gap: 6px; }
-.play-audio { display: flex; align-items: center; justify-content: center; flex-shrink: 0; gap: 5px; width: 110px; margin: 0; padding: 0; line-height: 42px; font-size: 15px; font-weight: 600; color: #15745c; background: #e8f8f1; border-radius: 24px; }
-.play-audio.playing { color: white; background: #15745c; }
+.play-audio { display: flex; align-items: center; justify-content: center; flex-shrink: 0; gap: 5px; width: 110px; margin: 0; padding: 0; line-height: 42px; font-size: 15px; font-weight: 600; color: var(--theme-ink); background: var(--theme-soft); border-radius: 24px; }
+.play-audio.playing { color: white; background: var(--theme-primary); }
 .image-options { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 8px; max-width: 430px; }
-.image-option { text-align: center; font-weight: 600; border: 1px solid #ddeae4; border-radius: 12px; padding: 8px 4px 4px; }
+.image-option { text-align: center; font-weight: 600; border: 1px solid var(--theme-border); border-radius: 12px; padding: 8px 4px 4px; }
 .option-art { display: block; width: 100%; height: clamp(60px, 20vw, 96px); }
 .illustration { display: block; width: 166px; height: 166px; margin: 12px auto 0; }
 .paper {
   margin: 12px 16px 0;
   padding: 20px 16px 16px;
   background: #ffffff;
-  border: 1px solid #e7eeea;
+  border: 1px solid var(--theme-border);
   border-radius: 16px;
 }
 
@@ -184,7 +185,7 @@ function toggleAnswer() {
 .paper-sub {
   display: block;
   margin-top: 4px;
-  color: #1f6f5b;
+  color: var(--theme-ink);
   font-size: 16px;
   font-weight: 600;
   text-align: center;
@@ -192,9 +193,11 @@ function toggleAnswer() {
 
 .name-row {
   display: flex;
+  gap: 6px 16px;
+  flex-wrap: wrap;
   justify-content: space-between;
   margin-top: 14px;
-  color: #667085;
+  color: var(--theme-muted);
   font-size: 14px;
 }
 
@@ -222,7 +225,7 @@ function toggleAnswer() {
 .hint {
   display: block;
   margin-top: 4px;
-  color: #667085;
+  color: var(--theme-muted);
   font-size: 15px;
 }
 
@@ -243,14 +246,14 @@ function toggleAnswer() {
 
 .write-line {
   height: 28px;
-  border-bottom: 1px solid #d5e0db;
+  border-bottom: 1px solid var(--theme-border);
 }
 
 .answer {
   display: block;
   margin-top: 6px;
-  color: #1f6f5b;
-  background: #eef8f3;
+  color: var(--theme-ink);
+  background: var(--theme-tint);
   border-radius: 8px;
   padding: 8px 10px;
   font-size: 14px;
@@ -260,7 +263,7 @@ function toggleAnswer() {
 .page-foot {
   display: block;
   margin-top: 18px;
-  color: #667085;
+  color: var(--theme-muted);
   font-size: 13px;
   text-align: center;
 }

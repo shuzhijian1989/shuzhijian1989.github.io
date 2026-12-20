@@ -119,5 +119,5 @@ onMounted(() => {
 .board-toolbar button { margin: 0; }
 .writing-canvas { width: 100%; height: 260px; background: #fff; border: 1px solid #cfe3db; border-radius: 12px; touch-action: none; user-select: none; cursor: crosshair; }
 .board-hint { display: block; margin: 8px 0; color: #667085; font-size: 13px; }
-.board-answer { height: 44px; padding: 0 12px; background: #f4f7f5; border-radius: 12px; }
+.board-answer { height: 44px; padding: 0 12px; background: var(--theme-bg); border-radius: 12px; }
 </style>

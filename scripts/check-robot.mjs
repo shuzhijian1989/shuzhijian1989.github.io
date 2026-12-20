@@ -37,16 +37,36 @@ assert.equal(stages[0].pose, 'baby')
 assert.equal(stages.at(-1).pose, 'titan')
 assert.equal(new Set(stages.map(stage => stage.pose)).size, 7)
 for (const stage of stages) assert.ok(statSync('src' + portrait(stage.pose)).size)
-for (const [i, boundary] of [0, 5, 12, 22, 36, 56, 76, 96].entries()) {
+const boundaries = [0, 5, 15, 30, 50, 80, 120, 170, 230, 300]
+for (const [i, boundary] of boundaries.entries()) {
   assert.equal(growth(boundary).level, i + 1)
-  assert.equal(growth(boundary).progress, boundary / growth(boundary).target)
-  if (boundary && boundary <= 76) assert.ok(growth(boundary).size > growth(boundary - 1).size)
+  assert.equal(growth(boundary).progress, 0)
+  assert.equal(growth(boundary).start, boundary)
+  if (boundary && i < stages.length) assert.ok(growth(boundary).size > growth(boundary - 1).size)
   if (!boundary) continue
   const before = growth(boundary - 1)
   assert.equal(before.target, boundary)
   assert.equal(before.level, i)
   assert.ok(before.progress > 0 && before.progress < 1)
 }
+assert.equal(growth(100).progress, 0.5)
+assert.equal(growth(80).target - growth(80).start, 40)
+// 旧版存档保持原级别和级内进度，重复加载和下一次喂养不会二次换算。
+const old = [0, 5, 12, 22, 36, 56, 76, 96, 116, 136]
+for (let energy = 0; energy < old.at(-1); energy++) {
+  const i = old.findIndex(at => at > energy) - 1
+  const migrated = robotState({ energy, stars: 3, feeds: 8, cleared: 6 })
+  assert.equal(growth(migrated.energy).level, i + 1)
+  assert.equal(migrated.stars, 3)
+  assert.equal(migrated.feeds, 8)
+  assert.equal(migrated.cleared, 6)
+  assert.deepEqual(robotState(migrated), migrated)
+}
+memory.set('study-rounds-v1', JSON.stringify({ ...study(), robot: { energy: 66, stars: 7 } }))
+assert.equal(robot().energy, 100)
+assert.equal(feedRobot('chip', storage).energy, 110)
+assert.equal(robot().energy, 110)
+memory.set('study-rounds-v1', JSON.stringify({ ...study(), robot: fed }))
 
 // 正常闯关、失败换选项、切页重进、过关后的旧按钮连点，都用存储里的真实进度判断。
 assert.equal(answer(0, 'D'), null)

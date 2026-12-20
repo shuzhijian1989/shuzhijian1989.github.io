@@ -2,13 +2,14 @@
 import { defineStore } from 'pinia'
 // 诊断、路径、答疑的纯函数
 import * as session from '@/domain/session.js'
+import { deviceStorage } from '@/domain/storage.js'
 
 const STORAGE_KEY = 'learning-state-v1'
 
 /** 读取本地进度。损坏时回到空会话，并带上提示。 */
 function readState() {
   try {
-    const raw = uni.getStorageSync(STORAGE_KEY)
+    const raw = deviceStorage.getStorageSync(STORAGE_KEY)
     if (!raw) {
       return session.createInitialState()
     }
@@ -75,7 +76,7 @@ export const useLearningStore = defineStore('learning', {
     persist() {
       const notice = this.notice
       this.notice = ''
-      uni.setStorageSync(STORAGE_KEY, JSON.stringify(this.$state))
+      deviceStorage.setStorageSync(STORAGE_KEY, JSON.stringify(this.$state))
       this.notice = notice
     },
     /** 用领域模块返回的新会话替换当前进度。 */
@@ -86,7 +87,7 @@ export const useLearningStore = defineStore('learning', {
     },
     /** 清空本地进度，方便重新诊断。 */
     reset() {
-      uni.removeStorageSync(STORAGE_KEY)
+      deviceStorage.removeStorageSync(STORAGE_KEY)
       this.replace(session.createInitialState())
     },
     /** 诊断页数据。 */

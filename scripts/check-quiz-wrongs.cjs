@@ -7,7 +7,7 @@ const storage = {
   setStorageSync: (key, value) => { memory[key] = value },
   removeStorageSync: key => { delete memory[key] }
 }
-const context = vm.createContext({ uni: storage })
+const context = vm.createContext({ uni: storage, studentKey: key => key })
 const storageCode = ['storage', 'quiz-wrongs'].map(file => fs.readFileSync(`src/domain/${file}.js`, 'utf8')
   .replace(/^import .*$/gm, '').replace(/export /g, '')).join('\n')
 vm.runInContext(storageCode, context)
@@ -31,7 +31,7 @@ assert.equal(run('readQuizWrongs()[1].corrected'), true)
 assert.equal(run('readQuizWrongs()[1].input'), '=')
 assert.equal(run('readQuizWrongs()[1].score'), 2, '正确订正时保留原错答得分')
 assert.equal(run('readQuizWrongs()[0].corrected'), false, '订正不得影响另一科同题号')
-const reopened = vm.createContext({ uni: storage })
+const reopened = vm.createContext({ uni: storage, studentKey: key => key })
 vm.runInContext(storageCode, reopened)
 assert.equal(vm.runInContext('readQuizWrongs().length', reopened), 2)
 assert.equal(vm.runInContext('quizWrongStats(readQuizWrongs()).corrected', reopened), 1)
@@ -66,7 +66,7 @@ const wrongGroups = [{ kpId: 'kp-hm', items: [{ itemId: 'old' }, { itemId: 'done
 let onShow, url, tutorItem
 storage.navigateTo = options => { url = options.url }
 Object.assign(context, {
-  computed, ref, quizQuestions, questionBank: quizQuestions,
+  computed, ref, quizQuestions, currentBank: () => ({ questionBank: quizQuestions }),
   onShow: callback => { onShow = callback },
   useLearningStore: () => ({
     wrongGroups,

@@ -30,7 +30,7 @@ export default {
   width: 64px;
   height: 64px;
   border-radius: 20px;
-  background: #e7f3ef;
+  background: var(--theme-soft);
 }
 
 .yd-empet__mark::before,
@@ -40,7 +40,7 @@ export default {
   left: 18px;
   height: 3px;
   border-radius: 2px;
-  background: #1f6f5b;
+  background: var(--theme-primary);
 }
 
 .yd-empet__mark::before {

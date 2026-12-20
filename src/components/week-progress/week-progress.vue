@@ -2,7 +2,7 @@
   <view class="week">
     <view class="row">
       <text class="title">近七天学习</text>
-      <button v-if="link" class="report-link" @click="openReport">学情报告 <uni-icons type="right" color="#1f6f5b" size="14" /></button>
+      <button v-if="link" class="report-link" @click="openReport">学情报告 <uni-icons type="right" color="var(--theme-primary)" size="14" /></button>
       <text v-else class="muted">练习了 {{ summary.activeDays }} 天</text>
     </view>
     <view class="calendar">
@@ -31,14 +31,14 @@ function openReport() {
 
 <style scoped>
 .week { display: flex; flex-direction: column; height: 100%; justify-content: space-between; gap: 18px; }
-.report-link { border: 0; display: flex; align-items: center; margin: 0; line-height: 28px; padding: 0; background: none; color: #1f6f5b; font-size: 14px; }
+.report-link { border: 0; display: flex; align-items: center; margin: 0; line-height: 28px; padding: 0; background: none; color: var(--theme-primary); font-size: 14px; }
 .calendar, .metrics { display: flex; justify-content: space-between; align-items: center; }
-.day, .metrics { color: #667b78; font-size: 13px; text-align: center; }
-.dot { display: flex; align-items: center; justify-content: center; margin-top: 6px; color: #627672; width: 30px; height: 30px; background: #f4f7f6; border-radius: 50%; }
-.today { color: #158065; font-weight: 600; }
-.today .dot { background: #ebf9f4; color: #12725c; box-shadow: inset 0 0 0 1.5px #1d9d7c; }
-.done .dot { background: #1d9878; }
-.metrics { border-top: 1px solid #edf2f0; padding-top: 14px; }
+.day, .metrics { color: var(--theme-muted); font-size: 13px; text-align: center; }
+.dot { display: flex; align-items: center; justify-content: center; margin-top: 6px; color: var(--theme-muted); width: 30px; height: 30px; background: var(--theme-tint); border-radius: 50%; }
+.today { color: var(--theme-primary); font-weight: 600; }
+.today .dot { background: var(--theme-soft); color: var(--theme-primary); box-shadow: inset 0 0 0 1.5px var(--theme-accent); }
+.done .dot { background: var(--theme-accent); }
+.metrics { border-top: 1px solid var(--theme-border); padding-top: 14px; }
 .metrics > view { flex: 1; }
-.num { display: block; color: #203e37; font-weight: 700; font-size: 24px; line-height: 1.3; margin-bottom: 3px; }
+.num { display: block; color: var(--theme-ink); font-weight: 700; font-size: 24px; line-height: 1.3; margin-bottom: 3px; }
 </style>

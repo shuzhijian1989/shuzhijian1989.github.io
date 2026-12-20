@@ -62,13 +62,13 @@ const example = computed(() => examples[props.point])
 </script>
 
 <style scoped>
-.example { padding: 16px; margin-top: 18px; background: #f1f9f6; border-radius: 14px; }
-.label { font-weight: 600; color: #1f6f5b; font-size: 14px; }
+.example { padding: 16px; margin-top: 18px; background: var(--theme-tint); border-radius: 14px; }
+.label { font-weight: 600; color: var(--theme-ink); font-size: 14px; }
 .prompt { margin-top: 8px; }
 .choices { display: flex; gap: 8px; margin: 14px 0; }
-.choice { flex: 1; padding: 0; margin: 0; background: #fff; border: 1px solid #d2e8de; border-radius: 12px; line-height: 42px; color: #1f6f5b; font-size: 15px; }
-.selected { color: #fff; background: #1f6f5b; border-color: #1f6f5b; }
-.formula { padding-bottom: 6px; font-weight: 700; font-size: 19px; color: #185f4d; }
+.choice { flex: 1; padding: 0; margin: 0; background: #fff; border: 1px solid var(--theme-border); border-radius: 12px; line-height: 42px; color: var(--theme-ink); font-size: 15px; }
+.selected { color: #fff; background: var(--theme-primary); border-color: var(--theme-primary); }
+.formula { padding-bottom: 6px; font-weight: 700; font-size: 19px; color: var(--theme-ink); }
 @media (max-width: 355px) {
   .example { padding: 12px; }
   .choice { font-size: 14px; }

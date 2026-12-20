@@ -7,6 +7,7 @@
     }
   },
   "pages": [
+    { "path": "pages/login/index", "style": { "navigationStyle": "custom" } },
     { "path": "pages/today/index", "style": { "navigationStyle": "custom" } },
     { "path": "pages/today/quiz", "style": { "navigationStyle": "custom" } },
     { "path": "pages/robot/index", "style": { "navigationStyle": "custom" } },
@@ -32,8 +33,8 @@
     "backgroundColor": "#f4f7f5"
   },
   "tabBar": {
-    "color": "#667b76",
-    "selectedColor": "#1f6f5b",
+    "color": "var(--theme-muted)",
+    "selectedColor": "var(--theme-primary)",
     "backgroundColor": "#ffffff",
     "borderStyle": "white",
     "list": [

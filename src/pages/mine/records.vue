@@ -1,9 +1,10 @@
 <template>
   <z-paging :auto="false" :loading-more-enabled="false" :refresher-enabled="false" :hide-empty-view="true">
     <template #top>
-      <uni-nav-bar title="学习记录" :border="false" status-bar left-icon="left" background-color="#f4f7f5" color="#1c2430" @clickLeft="goBack" />
+      <uni-nav-bar title="学习记录" :border="false" status-bar left-icon="left" background-color="var(--theme-bg)" color="var(--theme-ink)" @clickLeft="goBack" />
     </template>
     <view class="sheet">
+      <view class="muted learner">{{ student?.name }} · {{ classLabel }}</view>
       <view v-if="summary.records.length" class="card">
         <view v-for="record in summary.records" :key="record.id" class="record">
           <view class="record__dot" />
@@ -17,6 +18,7 @@
 
 <script setup>
 import { useStudySummary } from '@/store/summary.js'
+import { student, classLabel } from '@/domain/student.js'
 import { goBack } from '@/pages/precision/navigation.js'
 
 const { summary } = useStudySummary()
@@ -26,3 +28,7 @@ function formatDate(at) {
   return `${d.getFullYear()}年${d.getMonth() + 1}月${d.getDate()}日 ${time}`
 }
 </script>
+
+<style scoped>
+.learner { padding: 12px 18px 0; }
+</style>
